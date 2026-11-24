@@ -60,8 +60,8 @@ struct Chip: View {
     var body: some View {
         Button(action: action) {
             Text(title)
-                .font(.system(size: 12, weight: .semibold, design: .monospaced))
-                .padding(.horizontal, 12).frame(height: 32)
+                .font(.system(size: 11, weight: .semibold, design: .monospaced)).lineLimit(1).fixedSize()
+                .padding(.horizontal, 10).frame(height: 32)
                 .background(on ? Color.gold : Color(white: 0.93), in: RoundedRectangle(cornerRadius: 9))
                 .foregroundStyle(on ? Color.black : Color.ink)
         }
@@ -167,7 +167,7 @@ struct EditorView: View {
             }
             .padding(16)
         }
-        .frame(height: 250)
+        .frame(height: 300)
         .background(Color.white, in: UnevenRoundedRectangle(topLeadingRadius: 22, topTrailingRadius: 22))
         .shadow(color: .black.opacity(0.06), radius: 10, y: -3)
     }
@@ -177,7 +177,7 @@ struct EditorView: View {
             ForEach(Tool.allCases) { t in
                 Button { tool = t } label: {
                     VStack(spacing: 3) {
-                        Image(systemName: t.icon).font(.system(size: 18))
+                        Image(systemName: t.icon).font(.system(size: 18)).frame(height: 24)
                         Text(t.title.uppercased())
                             .font(.system(size: 9, weight: .semibold, design: .monospaced))
                     }
@@ -299,25 +299,25 @@ struct FilmPanel: View {
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Text("RÒ SÁNG").font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
-            HStack {
+            ScrollView(.horizontal, showsIndicators: false) { HStack {
                 ForEach(Array(["Cam trái", "Đỏ phải", "Vàng dưới", "Hai bên"].enumerated()), id: \.offset) { i, n in
                     Chip(title: n.uppercased(), on: model.state.leakStyle == i) { model.state.leakStyle = i; model.commit() }
                 }
-            }
+            } }
             ParamSlider(title: "Độ mạnh rò sáng", value: Binding(get: { model.state.adj.leak }, set: { model.state.adj.leak = $0 }), range: 0...100, onCommit: { model.commit() })
             Divider()
             Text("TEM NGÀY").font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
-            HStack {
+            ScrollView(.horizontal, showsIndicators: false) { HStack {
                 Chip(title: "BẬT TEM NGÀY", on: model.state.stampOn) { model.state.stampOn.toggle(); model.commit() }
                 ForEach(Array(["Cam", "Trắng", "Xanh"].enumerated()), id: \.offset) { i, n in
                     Chip(title: n.uppercased(), on: model.state.stampColor == i) { model.state.stampColor = i; model.commit() }
                 }
-            }
-            HStack {
+            } }
+            ScrollView(.horizontal, showsIndicators: false) { HStack {
                 ForEach(Array(["Trên trái", "Trên phải", "Dưới trái", "Dưới phải"].enumerated()), id: \.offset) { i, n in
                     Chip(title: n.uppercased(), on: model.state.stampPos == i) { model.state.stampPos = i; model.commit() }
                 }
-            }
+            } }
             TextField("Để trống = ngày hôm nay", text: $model.state.stampText)
                 .textFieldStyle(.roundedBorder)
                 .onSubmit { model.commit() }

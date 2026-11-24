@@ -87,7 +87,7 @@ App → **iOS App** → phiên bản **1.0 Prepare for Submission**:
 - Khi được duyệt, chọn phát hành tự động hoặc thủ công.
 
 ### Rủi ro bị từ chối cần biết trước
-- **Guideline 4.2 (chức năng tối thiểu):** Apple có thể từ chối app chỉ là "website bọc vỏ". Vibe có camera, chỉnh ảnh phức tạp, chạy offline, nên có cơ sở, nhưng để chắc hơn ở bản 1.1 nên thêm plugin gốc (lưu thẳng vào thư viện Ảnh, chia sẻ, haptic).
+- **Guideline 4.2:** từ bản 2.0 app là app iOS gốc (SwiftUI), không còn là web bọc vỏ.
 - **Lưu ảnh:** bản 1.0 lưu ảnh bằng cách nhấn giữ ảnh kết quả hoặc nút Chia sẻ. Bản 1.1 nên dùng plugin Capacitor Filesystem/Media để lưu thẳng vào Ảnh cho mượt.
 - **Tên app trùng:** nếu App Store Connect báo tên đã dùng, đổi Name (không cần đổi Bundle ID).
 

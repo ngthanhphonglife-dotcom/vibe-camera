@@ -1,8 +1,11 @@
 name: iOS TestFlight
 
-# Chạy tay: tab Actions -> "iOS TestFlight" -> Run workflow.
+# Tự chạy khi đẩy code mới vào thư mục ios/ hoặc đổi VERSION (hoặc chạy tay).
 # Cần 4 secret: ASC_KEY_ID, ASC_ISSUER_ID, ASC_KEY_P8, APPLE_TEAM_ID (xem docs/HUONG-DAN-APPSTORE.md)
 on:
+  push:
+    branches: [main]
+    paths: ["ios/**", "VERSION", ".github/workflows/ios.yml"]
   workflow_dispatch:
 
 env:
@@ -22,36 +25,10 @@ jobs:
           sudo xcode-select -s "$X/Contents/Developer"
           xcodebuild -version
           xcodebuild -showsdks | grep -i "iphoneos"
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-
-      - name: Cài thư viện
-        run: npm install --no-audit --no-fund
-
-      - name: Build web
-        run: node build.mjs
-
-      - name: Đặt bundle ID và tạo dự án iOS
+      - name: Tạo dự án Xcode từ project.yml
         run: |
-          node -e "const f='capacitor.config.json',c=JSON.parse(require('fs').readFileSync(f));c.appId=process.env.BUNDLE_ID;require('fs').writeFileSync(f,JSON.stringify(c,null,2))"
-          npx cap add ios
-
-      - name: Tạo icon
-        run: npx capacitor-assets generate --ios
-
-      - name: Khai báo quyền camera, ảnh
-        run: |
-          PLIST=ios/App/App/Info.plist
-          B=/usr/libexec/PlistBuddy
-          $B -c 'Add :NSCameraUsageDescription string Vibe dùng camera để chụp ảnh và xem trước bộ lọc.' $PLIST || $B -c 'Set :NSCameraUsageDescription Vibe dùng camera để chụp ảnh và xem trước bộ lọc.' $PLIST
-          $B -c 'Add :NSPhotoLibraryUsageDescription string Vibe cần truy cập thư viện ảnh để bạn chọn ảnh cần chỉnh sửa.' $PLIST || true
-          $B -c 'Add :NSPhotoLibraryAddUsageDescription string Vibe lưu ảnh đã chỉnh sửa vào thư viện ảnh của bạn.' $PLIST || true
-          $B -c 'Add :ITSAppUsesNonExemptEncryption bool false' $PLIST || true
-          $B -c 'Set :CFBundleDisplayName Vibe' $PLIST || true
-
-      - name: Đồng bộ web vào app
-        run: npx cap sync ios
+          brew install xcodegen
+          cd ios && xcodegen generate
 
       - name: Lưu khóa App Store Connect API
         env:
@@ -65,10 +42,9 @@ jobs:
         env:
           APPLE_TEAM_ID: ${{ secrets.APPLE_TEAM_ID }}
         run: |
-          VER=$(node -p "require('./package.json').version")
-          cd ios/App
-          if [ -d App.xcworkspace ]; then TARGET="-workspace App.xcworkspace"; else TARGET="-project App.xcodeproj"; fi
-          xcodebuild $TARGET -scheme App -configuration Release \
+          VER=$(tr -d '[:space:]' < VERSION)
+          cd ios
+          xcodebuild -project Vibe.xcodeproj -scheme Vibe -configuration Release \
             -destination 'generic/platform=iOS' \
             -archivePath "$RUNNER_TEMP/Vibe.xcarchive" archive \
             DEVELOPMENT_TEAM="$APPLE_TEAM_ID" \
