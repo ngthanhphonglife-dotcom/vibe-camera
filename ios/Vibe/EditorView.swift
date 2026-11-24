@@ -86,6 +86,11 @@ struct EditorView: View {
         self.onClose = onClose
     }
 
+    init(model: EditorModel, onClose: @escaping () -> Void) {
+        _model = StateObject(wrappedValue: model)
+        self.onClose = onClose
+    }
+
     var body: some View {
         ZStack {
             Color.paper.ignoresSafeArea()

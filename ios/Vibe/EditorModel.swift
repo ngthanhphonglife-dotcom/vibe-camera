@@ -93,6 +93,12 @@ final class EditorModel: ObservableObject {
         syncHistory()
     }
 
+    func resetHistory() {
+        history = [state]
+        hIndex = 0
+        syncHistory()
+    }
+
     private func syncHistory() {
         canUndo = hIndex > 0
         canRedo = hIndex < history.count - 1

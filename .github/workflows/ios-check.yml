@@ -49,6 +49,12 @@ jobs:
           done
           xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -tool=filter -preset=dispo; sleep 5
           xcrun simctl io "$DEV" screenshot shots/2_dispo.png
+          xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
+          xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -pick -preset=f200; sleep 7
+          xcrun simctl io "$DEV" screenshot shots/3_pick.png
+          xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
+          xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -tool=adjust -en; sleep 5
+          xcrun simctl io "$DEV" screenshot shots/4_en.png
       - uses: actions/upload-artifact@v4
         if: always()
         with:

@@ -15,14 +15,17 @@ struct EditorSession: Identifiable {
     let image: UIImage
     let presetID: String
     let stamp: Bool
+    var model: EditorModel? = nil
 }
 
 enum Route: Identifiable {
     case camera
+    case pick(EditorSession)
     case editor(EditorSession)
     var id: String {
         switch self {
         case .camera: return "camera"
+        case .pick(let s): return "pick" + s.id.uuidString
         case .editor(let s): return s.id.uuidString
         }
     }
@@ -55,7 +58,7 @@ struct HomeView: View {
                     bigCard(icon: "photo.on.rectangle", title: "Chọn từ thư viện", sub: "Chỉnh sửa ảnh có sẵn", dark: false)
                 }
                 Spacer()
-                Text(tr("Phiên bản 2.0"))
+                Text(tr("Phiên bản 2.1"))
                     .font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
             }
@@ -65,10 +68,18 @@ struct HomeView: View {
             switch r {
             case .camera:
                 CameraView(onCapture: { img, preset, stamp in
-                    route = .editor(EditorSession(image: img, presetID: preset, stamp: stamp))
+                    route = .pick(EditorSession(image: img, presetID: preset, stamp: stamp))
                 }, onClose: { route = nil })
+            case .pick(let s):
+                CameraPickView(image: s.image, presetID: s.presetID, stamp: s.stamp,
+                               onRetake: { route = .camera },
+                               onEdit: { m in route = .editor(EditorSession(image: s.image, presetID: s.presetID, stamp: s.stamp, model: m)) })
             case .editor(let s):
-                EditorView(image: s.image, presetID: s.presetID, stamp: s.stamp, onClose: { route = nil })
+                if let m = s.model {
+                    EditorView(model: m, onClose: { route = nil })
+                } else {
+                    EditorView(image: s.image, presetID: s.presetID, stamp: s.stamp, onClose: { route = nil })
+                }
             }
         }
         .onAppear {
@@ -76,7 +87,9 @@ struct HomeView: View {
             let args = CommandLine.arguments
             if args.contains("-demo") {
                 let preset = args.first(where: { $0.hasPrefix("-preset=") })?.dropFirst(8) ?? "none"
-                route = .editor(EditorSession(image: DemoSupport.sampleImage(), presetID: String(preset), stamp: args.contains("-stamp")))
+                if args.contains("-en") { Loc.shared.lang = "en" }
+                let sess = EditorSession(image: DemoSupport.sampleImage(), presetID: String(preset), stamp: args.contains("-stamp"))
+                route = args.contains("-pick") ? .pick(sess) : .editor(sess)
             }
         }
         .onChange(of: pickerItem) { _, item in

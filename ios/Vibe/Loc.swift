@@ -18,7 +18,7 @@ private let en: [String: String] = [
     "lọc": "Filters", "chỉnh": "Adjust", "nâng cao": "Advanced", "phim": "Film", "phim 200": "Film 200", "phim 800": "Film 800", "polaroid": "Polaroid", "cắt": "Crop", "chữ": "Text",
     "lưu": "Save", "chụp ảnh": "Take photo", "xem trước bộ lọc phim trực tiếp": "Live film filter preview",
     "chọn từ thư viện": "Choose from library", "chỉnh sửa ảnh có sẵn": "Edit an existing photo",
-    "chụp · chỉnh · phim": "SHOOT · EDIT · FILM", "phiên bản 2.0": "Version 2.0",
+    "chụp · chỉnh · phim": "SHOOT · EDIT · FILM", "phiên bản 2.1": "Version 2.1",
     "hẹn giờ": "Timer", "tem ngày": "Date stamp", "bật tem ngày": "Date stamp on",
     "hãy cho phép camera trong cài đặt → vibe": "Please allow Camera in Settings → Vibe",
     "cường độ": "Intensity", "phơi sáng": "Exposure", "độ sáng": "Brightness", "tương phản": "Contrast",
@@ -43,7 +43,8 @@ private let en: [String: String] = [
     "nâu cổ": "Sepia", "phai nhẹ": "Faded", "điện ảnh": "Cinema", "kịch tính": "Dramatic", "đèn đêm": "Neon night",
     "dùng 1 lần": "Disposable", "mơ màng": "Dreamy", "tương phản mạnh": "Punchy", "lấp lánh": "Sparkle",
     "ròng": "Pure", "ảnh dương": "Slide", "xử lý chéo": "Cross", "ảnh lấy ngay": "Instant", "nhẹ nhàng": "Soft",
-    "hdr": "HDR", "nhạt": "Muted", "đêm": "Night", "ròng": "Pure", "sepia": "Sepia", "slide": "Slide", "cross": "Cross", "noir": "Noir", "rò sáng": "LIGHT LEAK", "cam trái": "Orange left", "tem ngày": "Date stamp",
+    "chụp lại": "Retake", "chọn máy ảnh": "CHOOSE CAMERA", "chỉnh sửa": "Edit", "lấy ngay": "Instant",
+    "cuộn phim": "Film roll", "phim dương": "Slide film", "hdr": "HDR", "nhạt": "Muted", "đêm": "Night", "ròng": "Pure", "sepia": "Sepia", "slide": "Slide", "cross": "Cross", "noir": "Noir", "rò sáng": "LIGHT LEAK", "cam trái": "Orange left", "tem ngày": "Date stamp",
 ]
 
 /// Hai lá cờ ở góc phải trên: chọn ngôn ngữ.
