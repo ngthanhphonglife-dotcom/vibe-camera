@@ -1,0 +1,101 @@
+import SwiftUI
+import PhotosUI
+
+@main
+struct VibeApp: App {
+    var body: some Scene {
+        WindowGroup {
+            HomeView().preferredColorScheme(.light)
+        }
+    }
+}
+
+struct EditorSession: Identifiable {
+    let id = UUID()
+    let image: UIImage
+    let presetID: String
+    let stamp: Bool
+}
+
+enum Route: Identifiable {
+    case camera
+    case editor(EditorSession)
+    var id: String {
+        switch self {
+        case .camera: return "camera"
+        case .editor(let s): return s.id.uuidString
+        }
+    }
+}
+
+struct HomeView: View {
+    @State private var route: Route?
+    @State private var pickerItem: PhotosPickerItem?
+
+    var body: some View {
+        ZStack {
+            Color.paper.ignoresSafeArea()
+            VStack(alignment: .leading, spacing: 22) {
+                VStack(alignment: .leading, spacing: 6) {
+                    Text("(Vibe) Camera")
+                        .font(.system(size: 36, weight: .bold, design: .serif))
+                        .foregroundStyle(Color.ink)
+                    Text("CHỤP · CHỈNH · PHIM")
+                        .font(.system(size: 11, weight: .semibold, design: .monospaced))
+                        .tracking(2).foregroundStyle(.secondary)
+                }
+                .padding(.top, 24)
+
+                Button { route = .camera } label: {
+                    bigCard(icon: "camera.fill", title: "Chụp ảnh", sub: "Xem trước bộ lọc phim trực tiếp", dark: true)
+                }
+                PhotosPicker(selection: $pickerItem, matching: .images) {
+                    bigCard(icon: "photo.on.rectangle", title: "Chọn từ thư viện", sub: "Chỉnh sửa ảnh có sẵn", dark: false)
+                }
+                Spacer()
+                Text("Phiên bản 2.0")
+                    .font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
+                    .frame(maxWidth: .infinity)
+            }
+            .padding(.horizontal, 20)
+        }
+        .fullScreenCover(item: $route) { r in
+            switch r {
+            case .camera:
+                CameraView(onCapture: { img, preset, stamp in
+                    route = .editor(EditorSession(image: img, presetID: preset, stamp: stamp))
+                }, onClose: { route = nil })
+            case .editor(let s):
+                EditorView(image: s.image, presetID: s.presetID, stamp: s.stamp, onClose: { route = nil })
+            }
+        }
+        .onChange(of: pickerItem) { _, item in
+            guard let item = item else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self), let img = UIImage(data: data) {
+                    route = .editor(EditorSession(image: img.prepared(maxSide: 4096), presetID: "none", stamp: false))
+                }
+                pickerItem = nil
+            }
+        }
+    }
+
+    private func bigCard(icon: String, title: String, sub: String, dark: Bool) -> some View {
+        HStack(spacing: 16) {
+            ZStack {
+                Circle().fill(dark ? Color.gold : Color.ink).frame(width: 54, height: 54)
+                Image(systemName: icon).font(.system(size: 22, weight: .semibold)).foregroundStyle(dark ? Color.black : Color.goldLight)
+            }
+            VStack(alignment: .leading, spacing: 3) {
+                Text(title).font(.system(size: 20, weight: .bold, design: .serif)).foregroundStyle(dark ? Color.white : Color.ink)
+                Text(sub).font(.system(size: 13)).foregroundStyle(dark ? Color.white.opacity(0.7) : Color.secondary)
+            }
+            Spacer()
+            Image(systemName: "chevron.right").foregroundStyle(dark ? Color.white.opacity(0.6) : Color.secondary)
+        }
+        .padding(18)
+        .frame(maxWidth: .infinity)
+        .background(dark ? Color.ink : Color.white, in: RoundedRectangle(cornerRadius: 22))
+        .shadow(color: .black.opacity(0.08), radius: 14, y: 6)
+    }
+}

@@ -1,0 +1,431 @@
+import SwiftUI
+
+enum Tool: String, CaseIterable, Identifiable {
+    case filter, adjust, advanced, film, crop, text
+    var id: String { rawValue }
+    var title: String {
+        switch self {
+        case .filter: return "Lọc"
+        case .adjust: return "Chỉnh"
+        case .advanced: return "Nâng cao"
+        case .film: return "Phim"
+        case .crop: return "Cắt"
+        case .text: return "Chữ"
+        }
+    }
+    var icon: String {
+        switch self {
+        case .filter: return "camera.filters"
+        case .adjust: return "slider.horizontal.3"
+        case .advanced: return "chart.line.uptrend.xyaxis"
+        case .film: return "film"
+        case .crop: return "crop.rotate"
+        case .text: return "textformat"
+        }
+    }
+}
+
+struct ExportItem: Identifiable {
+    let id = UUID()
+    let image: UIImage
+}
+
+struct ParamSlider: View {
+    let title: String
+    @Binding var value: Double
+    let range: ClosedRange<Double>
+    var onCommit: () -> Void
+
+    var body: some View {
+        VStack(spacing: 0) {
+            HStack {
+                Text(title).font(.system(size: 13))
+                Spacer()
+                Text("\(Int(value.rounded()))")
+                    .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(Color.gold)
+            }
+            Slider(value: $value, in: range, onEditingChanged: { editing in
+                if !editing { onCommit() }
+            })
+            .tint(Color.gold)
+        }
+    }
+}
+
+struct Chip: View {
+    let title: String
+    let on: Bool
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            Text(title)
+                .font(.system(size: 12, weight: .semibold, design: .monospaced))
+                .padding(.horizontal, 12).frame(height: 32)
+                .background(on ? Color.gold : Color(white: 0.93), in: RoundedRectangle(cornerRadius: 9))
+                .foregroundStyle(on ? Color.black : Color.ink)
+        }
+    }
+}
+
+struct EditorView: View {
+    @StateObject private var model: EditorModel
+    let onClose: () -> Void
+    @State private var tool: Tool = .filter
+    @State private var exported: ExportItem?
+    @State private var exporting = false
+
+    init(image: UIImage, presetID: String, stamp: Bool, onClose: @escaping () -> Void) {
+        _model = StateObject(wrappedValue: EditorModel(image: image, presetID: presetID, stamp: stamp))
+        self.onClose = onClose
+    }
+
+    var body: some View {
+        ZStack {
+            Color.paper.ignoresSafeArea()
+            VStack(spacing: 0) {
+                topBar
+                imageArea
+                panel
+                toolBar
+            }
+            if exporting {
+                Color.black.opacity(0.25).ignoresSafeArea()
+                ProgressView().scaleEffect(1.4)
+            }
+        }
+        .sheet(item: $exported) { item in
+            ExportSheet(item: item)
+        }
+    }
+
+    private var topBar: some View {
+        HStack(spacing: 8) {
+            Button { onClose() } label: {
+                Image(systemName: "xmark").font(.system(size: 16, weight: .semibold))
+                    .frame(width: 38, height: 38).background(Color.white, in: Circle())
+            }
+            Button { model.undo() } label: {
+                Image(systemName: "arrow.uturn.backward").frame(width: 38, height: 38)
+            }.disabled(!model.canUndo)
+            Button { model.redo() } label: {
+                Image(systemName: "arrow.uturn.forward").frame(width: 38, height: 38)
+            }.disabled(!model.canRedo)
+            Spacer()
+            Button {
+                exporting = true
+                model.renderFull { img in
+                    exporting = false
+                    if let img = img { exported = ExportItem(image: img) }
+                }
+            } label: {
+                Text("Lưu")
+                    .font(.system(size: 15, weight: .bold))
+                    .padding(.horizontal, 20).frame(height: 38)
+                    .background(Color.gold, in: Capsule())
+                    .foregroundStyle(Color.black)
+            }
+        }
+        .foregroundStyle(Color.ink)
+        .padding(.horizontal, 14)
+        .padding(.vertical, 6)
+    }
+
+    private var imageArea: some View {
+        ZStack {
+            if let img = model.showOriginal ? model.originalPreview : model.preview {
+                Image(uiImage: img)
+                    .resizable().scaledToFit()
+                    .clipShape(RoundedRectangle(cornerRadius: 4))
+                    .shadow(color: .black.opacity(0.15), radius: 12, y: 4)
+                    .padding(14)
+            } else {
+                ProgressView()
+            }
+        }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .contentShape(Rectangle())
+        .onLongPressGesture(minimumDuration: 0.15, maximumDistance: 40, pressing: { p in
+            model.showOriginal = p
+        }, perform: {})
+    }
+
+    private var panel: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 12) {
+                switch tool {
+                case .filter: FilterPanel(model: model)
+                case .adjust: AdjustPanel(model: model)
+                case .advanced: AdvancedPanel(model: model)
+                case .film: FilmPanel(model: model)
+                case .crop: CropPanel(model: model)
+                case .text: TextPanel(model: model)
+                }
+            }
+            .padding(16)
+        }
+        .frame(height: 250)
+        .background(Color.white, in: UnevenRoundedRectangle(topLeadingRadius: 22, topTrailingRadius: 22))
+        .shadow(color: .black.opacity(0.06), radius: 10, y: -3)
+    }
+
+    private var toolBar: some View {
+        HStack {
+            ForEach(Tool.allCases) { t in
+                Button { tool = t } label: {
+                    VStack(spacing: 3) {
+                        Image(systemName: t.icon).font(.system(size: 18))
+                        Text(t.title.uppercased())
+                            .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                    }
+                    .frame(maxWidth: .infinity)
+                    .foregroundStyle(tool == t ? Color.gold : Color.secondary)
+                }
+            }
+        }
+        .padding(.top, 8).padding(.bottom, 6)
+        .background(Color.white)
+    }
+}
+
+// MARK: - Các bảng công cụ
+
+struct FilterPanel: View {
+    @ObservedObject var model: EditorModel
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 10) {
+                    ForEach(Array(Presets.all.enumerated()), id: \.element.id) { idx, p in
+                        Button {
+                            model.state.presetID = p.id
+                            model.commit()
+                        } label: {
+                            VStack(spacing: 4) {
+                                ZStack(alignment: .topLeading) {
+                                    if let t = model.thumbs[p.id] {
+                                        Image(uiImage: t).resizable().scaledToFill()
+                                            .frame(width: 74, height: 74).clipped()
+                                    } else {
+                                        Color(white: 0.9).frame(width: 74, height: 74)
+                                    }
+                                    Text(String(format: "%02d", idx))
+                                        .font(.system(size: 9, weight: .bold, design: .monospaced))
+                                        .padding(.horizontal, 4).padding(.vertical, 1)
+                                        .background(Color.goldLight, in: RoundedRectangle(cornerRadius: 3))
+                                        .foregroundStyle(Color.black).padding(4)
+                                }
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                                .overlay(RoundedRectangle(cornerRadius: 10).stroke(model.state.presetID == p.id ? Color.gold : Color.clear, lineWidth: 2.5))
+                                Text(p.name.uppercased())
+                                    .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                                    .foregroundStyle(Color.ink)
+                                    .lineLimit(1)
+                            }
+                            .frame(width: 78)
+                        }
+                    }
+                }
+            }
+            ParamSlider(title: "Cường độ", value: Binding(get: { model.state.presetAmount * 100 }, set: { model.state.presetAmount = $0 / 100 }), range: 0...100, onCommit: { model.commit() })
+        }
+    }
+}
+
+struct AdjustPanel: View {
+    @ObservedObject var model: EditorModel
+    static let items: [(String, String, ClosedRange<Double>)] = [
+        ("Phơi sáng", "exposure", -100...100), ("Độ sáng", "brightness", -100...100),
+        ("Tương phản", "contrast", -100...100), ("Vùng sáng", "highlights", -100...100),
+        ("Vùng tối", "shadows", -100...100), ("Bão hòa", "saturation", -100...100),
+        ("Nhiệt độ màu", "warmth", -100...100), ("Sắc thái", "tint", -100...100),
+        ("Độ nét", "sharpness", 0...100), ("Chi tiết vùng giữa", "clarity", -100...100),
+        ("Tỏa sáng", "glow", 0...100), ("Phai màu", "fade", 0...100),
+        ("Viền tối", "vignette", -100...100), ("Hạt phim", "grain", 0...100)
+    ]
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            HStack {
+                Chip(title: "TỰ ĐỘNG", on: model.state.auto) { model.state.auto.toggle(); model.commit() }
+                Chip(title: "ĐẶT LẠI", on: false) { model.state.adj = Adjustments(); model.state.auto = false; model.commit() }
+            }
+            ForEach(AdjustPanel.items, id: \.1) { item in
+                if let kp = Adjustments.byName[item.1] {
+                    ParamSlider(title: item.0, value: Binding(get: { model.state.adj[keyPath: kp] }, set: { model.state.adj[keyPath: kp] = $0 }), range: item.2, onCommit: { model.commit() })
+                }
+            }
+        }
+    }
+}
+
+struct AdvancedPanel: View {
+    @ObservedObject var model: EditorModel
+    private func b(_ kp: WritableKeyPath<CurveAdj, Double>) -> Binding<Double> {
+        Binding(get: { model.state.curve[keyPath: kp] }, set: { model.state.curve[keyPath: kp] = $0 })
+    }
+    private func r(_ kp: WritableKeyPath<RadialAdj, Double>, scale: Double = 1) -> Binding<Double> {
+        Binding(get: { model.state.radial[keyPath: kp] * scale }, set: { model.state.radial[keyPath: kp] = $0 / scale })
+    }
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            Text("ĐƯỜNG CONG MÀU").font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
+            ParamSlider(title: "Vùng tối", value: b(\.shadows), range: -50...50, onCommit: { model.commit() })
+            ParamSlider(title: "Vùng giữa", value: b(\.mids), range: -50...50, onCommit: { model.commit() })
+            ParamSlider(title: "Vùng sáng", value: b(\.lights), range: -50...50, onCommit: { model.commit() })
+            ParamSlider(title: "Kênh đỏ", value: b(\.r), range: -50...50, onCommit: { model.commit() })
+            ParamSlider(title: "Kênh lục", value: b(\.g), range: -50...50, onCommit: { model.commit() })
+            ParamSlider(title: "Kênh lam", value: b(\.b), range: -50...50, onCommit: { model.commit() })
+            Divider()
+            Text("CHỈNH THEO VÙNG TRÒN").font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
+            HStack {
+                Chip(title: "BẬT VÙNG TRÒN", on: model.state.radial.on) { model.state.radial.on.toggle(); model.commit() }
+                Chip(title: "ĐẢO VÙNG", on: model.state.radial.invert) { model.state.radial.invert.toggle(); model.commit() }
+            }
+            ParamSlider(title: "Vị trí ngang", value: r(\.x, scale: 100), range: 0...100, onCommit: { model.commit() })
+            ParamSlider(title: "Vị trí dọc", value: r(\.y, scale: 100), range: 0...100, onCommit: { model.commit() })
+            ParamSlider(title: "Kích thước", value: r(\.size, scale: 100), range: 5...100, onCommit: { model.commit() })
+            ParamSlider(title: "Độ mờ viền", value: r(\.feather, scale: 100), range: 0...100, onCommit: { model.commit() })
+            ParamSlider(title: "Phơi sáng trong vùng", value: r(\.exposure), range: -100...100, onCommit: { model.commit() })
+            ParamSlider(title: "Bão hòa trong vùng", value: r(\.saturation), range: -100...100, onCommit: { model.commit() })
+        }
+    }
+}
+
+struct FilmPanel: View {
+    @ObservedObject var model: EditorModel
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("RÒ SÁNG").font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
+            HStack {
+                ForEach(Array(["Cam trái", "Đỏ phải", "Vàng dưới", "Hai bên"].enumerated()), id: \.offset) { i, n in
+                    Chip(title: n.uppercased(), on: model.state.leakStyle == i) { model.state.leakStyle = i; model.commit() }
+                }
+            }
+            ParamSlider(title: "Độ mạnh rò sáng", value: Binding(get: { model.state.adj.leak }, set: { model.state.adj.leak = $0 }), range: 0...100, onCommit: { model.commit() })
+            Divider()
+            Text("TEM NGÀY").font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
+            HStack {
+                Chip(title: "BẬT TEM NGÀY", on: model.state.stampOn) { model.state.stampOn.toggle(); model.commit() }
+                ForEach(Array(["Cam", "Trắng", "Xanh"].enumerated()), id: \.offset) { i, n in
+                    Chip(title: n.uppercased(), on: model.state.stampColor == i) { model.state.stampColor = i; model.commit() }
+                }
+            }
+            HStack {
+                ForEach(Array(["Trên trái", "Trên phải", "Dưới trái", "Dưới phải"].enumerated()), id: \.offset) { i, n in
+                    Chip(title: n.uppercased(), on: model.state.stampPos == i) { model.state.stampPos = i; model.commit() }
+                }
+            }
+            TextField("Để trống = ngày hôm nay", text: $model.state.stampText)
+                .textFieldStyle(.roundedBorder)
+                .onSubmit { model.commit() }
+            Divider()
+            Text("KHUNG ẢNH").font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack {
+                    ForEach(FrameStyle.allCases) { f in
+                        Chip(title: f.title.uppercased(), on: model.state.frame == f) { model.state.frame = f; model.commit() }
+                    }
+                }
+            }
+        }
+    }
+}
+
+struct CropPanel: View {
+    @ObservedObject var model: EditorModel
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("TỈ LỆ KHUNG").font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack {
+                    ForEach(CropAspect.allCases) { a in
+                        Chip(title: a.title.uppercased(), on: model.state.aspect == a) { model.state.aspect = a; model.commit() }
+                    }
+                }
+            }
+            Text("XOAY & LẬT").font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
+            HStack(spacing: 10) {
+                toolButton("rotate.left", "Trái 90°") { model.state.rotation = (model.state.rotation + 3) % 4; model.commit() }
+                toolButton("rotate.right", "Phải 90°") { model.state.rotation = (model.state.rotation + 1) % 4; model.commit() }
+                toolButton("arrow.left.and.right.righttriangle.left.righttriangle.right", "Lật ngang") { model.state.flipH.toggle(); model.commit() }
+            }
+        }
+    }
+    private func toolButton(_ icon: String, _ title: String, _ action: @escaping () -> Void) -> some View {
+        Button(action: action) {
+            VStack(spacing: 4) {
+                Image(systemName: icon).font(.system(size: 18))
+                Text(title).font(.system(size: 11))
+            }
+            .frame(maxWidth: .infinity).frame(height: 56)
+            .background(Color(white: 0.95), in: RoundedRectangle(cornerRadius: 12))
+            .foregroundStyle(Color.ink)
+        }
+    }
+}
+
+struct TextPanel: View {
+    @ObservedObject var model: EditorModel
+    var body: some View {
+        VStack(alignment: .leading, spacing: 10) {
+            TextField("Nhập chữ lên ảnh", text: $model.state.text.text)
+                .textFieldStyle(.roundedBorder)
+                .onSubmit { model.commit() }
+            HStack {
+                ForEach(Array(["Trắng", "Đen", "Vàng"].enumerated()), id: \.offset) { i, n in
+                    Chip(title: n.uppercased(), on: model.state.text.colorIndex == i) { model.state.text.colorIndex = i; model.commit() }
+                }
+                Chip(title: "ĐẬM", on: model.state.text.bold) { model.state.text.bold.toggle(); model.commit() }
+            }
+            ParamSlider(title: "Cỡ chữ", value: Binding(get: { model.state.text.size * 100 }, set: { model.state.text.size = $0 / 100 }), range: 2...20, onCommit: { model.commit() })
+            ParamSlider(title: "Vị trí ngang", value: Binding(get: { model.state.text.x * 100 }, set: { model.state.text.x = $0 / 100 }), range: 0...100, onCommit: { model.commit() })
+            ParamSlider(title: "Vị trí dọc", value: Binding(get: { model.state.text.y * 100 }, set: { model.state.text.y = $0 / 100 }), range: 0...100, onCommit: { model.commit() })
+        }
+    }
+}
+
+struct ExportSheet: View {
+    let item: ExportItem
+    @State private var saved = false
+    @State private var failed = false
+    @State private var sharing = false
+
+    var body: some View {
+        VStack(spacing: 16) {
+            Capsule().fill(Color(white: 0.8)).frame(width: 40, height: 5).padding(.top, 8)
+            Text("Ảnh đã sẵn sàng").font(.system(size: 22, weight: .bold, design: .serif))
+            Image(uiImage: item.image).resizable().scaledToFit()
+                .clipShape(RoundedRectangle(cornerRadius: 8)).frame(maxHeight: 320)
+            Text("\(Int(item.image.size.width)) × \(Int(item.image.size.height)) px")
+                .font(.system(size: 12, design: .monospaced)).foregroundStyle(.secondary)
+            Button {
+                PhotoSaver.save(item.image) { ok in
+                    saved = ok
+                    failed = !ok
+                }
+            } label: {
+                Text(saved ? "Đã lưu vào Ảnh ✓" : "Lưu vào Ảnh")
+                    .font(.system(size: 16, weight: .bold))
+                    .frame(maxWidth: .infinity).frame(height: 50)
+                    .background(Color.gold, in: RoundedRectangle(cornerRadius: 14))
+                    .foregroundStyle(Color.black)
+            }
+            .disabled(saved)
+            Button { sharing = true } label: {
+                Text("Chia sẻ")
+                    .font(.system(size: 16, weight: .semibold))
+                    .frame(maxWidth: .infinity).frame(height: 50)
+                    .background(Color(white: 0.94), in: RoundedRectangle(cornerRadius: 14))
+                    .foregroundStyle(Color.ink)
+            }
+            if failed {
+                Text("Chưa lưu được. Hãy cho phép Vibe thêm ảnh trong Cài đặt → Vibe → Ảnh.")
+                    .font(.system(size: 12)).foregroundStyle(.red).multilineTextAlignment(.center)
+            }
+            Spacer()
+        }
+        .padding(.horizontal, 20)
+        .presentationDetents([.large])
+        .sheet(isPresented: $sharing) { ShareSheet(items: [item.image]) }
+    }
+}
