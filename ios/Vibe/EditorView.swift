@@ -186,7 +186,7 @@ struct EditorView: View {
                 }
             }
         }
-        .padding(.top, 8).padding(.bottom, 6)
+        .padding(.top, 10).padding(.bottom, 26)
         .background(Color.white)
     }
 }

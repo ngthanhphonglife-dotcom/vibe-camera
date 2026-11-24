@@ -133,7 +133,7 @@ struct CameraView: View {
             }
         }
         .disabled(shooting)
-        .padding(.vertical, 14)
+        .padding(.top, 14).padding(.bottom, 28)
     }
 
     private func shoot() {
