@@ -23,3 +23,9 @@ Mở `src/index.html` bằng Chrome/Safari. Muốn thử bản web/PWA: `node bu
 
 ## Đưa lên App Store
 Xem `docs/HUONG-DAN-APPSTORE.md`.
+
+## Bản 1.1.0
+- Chỉnh sâu: đường cong màu (sáng/đỏ/lục/lam), chỉnh theo vùng tròn, chi tiết vùng giữa, tỏa sáng.
+- Cảm giác máy phim: 10 bộ lọc phim mới, rò sáng, tem ngày, khung (trắng, đen, Polaroid, dải phim).
+- Camera: lưới, hẹn giờ 3s/10s, tem ngày.
+- Logo mới (máy ảnh, trắng đen xám, điểm nhấn vàng kim).
