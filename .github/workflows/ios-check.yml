@@ -3,6 +3,8 @@ on:
   workflow_dispatch:
   push:
     paths: ['ios/**', '.github/workflows/ios-check.yml']
+permissions:
+  contents: write
 jobs:
   check:
     runs-on: macos-15
@@ -52,3 +54,11 @@ jobs:
         with:
           name: shots
           path: shots
+      - name: Đẩy ảnh chụp lên nhánh ci-shots (để xem)
+        if: always()
+        run: |
+          cd shots || exit 0
+          git init -q -b ci-shots
+          git config user.name "ci"; git config user.email "ci@example.com"
+          git add -A; git commit -qm "screenshots ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" ci-shots
