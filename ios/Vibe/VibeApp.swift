@@ -29,6 +29,7 @@ enum Route: Identifiable {
 }
 
 struct HomeView: View {
+    @ObservedObject private var loc = Loc.shared
     @State private var route: Route?
     @State private var pickerItem: PhotosPickerItem?
 
@@ -36,15 +37,16 @@ struct HomeView: View {
         ZStack {
             Color.paper.ignoresSafeArea()
             VStack(alignment: .leading, spacing: 22) {
+                HStack { Spacer(); FlagToggle() }.padding(.top, 14)
                 VStack(alignment: .leading, spacing: 6) {
                     Text("(Vibe) Camera")
                         .font(.system(size: 36, weight: .bold, design: .serif))
                         .foregroundStyle(Color.ink)
-                    Text("CHỤP · CHỈNH · PHIM")
+                    Text(tr("CHỤP · CHỈNH · PHIM"))
                         .font(.system(size: 11, weight: .semibold, design: .monospaced))
                         .tracking(2).foregroundStyle(.secondary)
                 }
-                .padding(.top, 24)
+                .padding(.top, 4)
 
                 Button { route = .camera } label: {
                     bigCard(icon: "camera.fill", title: "Chụp ảnh", sub: "Xem trước bộ lọc phim trực tiếp", dark: true)
@@ -53,7 +55,7 @@ struct HomeView: View {
                     bigCard(icon: "photo.on.rectangle", title: "Chọn từ thư viện", sub: "Chỉnh sửa ảnh có sẵn", dark: false)
                 }
                 Spacer()
-                Text("Phiên bản 2.0")
+                Text(tr("Phiên bản 2.0"))
                     .font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
             }
@@ -95,8 +97,8 @@ struct HomeView: View {
                 Image(systemName: icon).font(.system(size: 22, weight: .semibold)).foregroundStyle(dark ? Color.black : Color.goldLight)
             }
             VStack(alignment: .leading, spacing: 3) {
-                Text(title).font(.system(size: 20, weight: .bold, design: .serif)).foregroundStyle(dark ? Color.white : Color.ink)
-                Text(sub).font(.system(size: 13)).foregroundStyle(dark ? Color.white.opacity(0.7) : Color.secondary)
+                Text(tr(title)).font(.system(size: 20, weight: .bold, design: .serif)).foregroundStyle(dark ? Color.white : Color.ink)
+                Text(tr(sub)).font(.system(size: 13)).foregroundStyle(dark ? Color.white.opacity(0.7) : Color.secondary)
             }
             Spacer()
             Image(systemName: "chevron.right").foregroundStyle(dark ? Color.white.opacity(0.6) : Color.secondary)

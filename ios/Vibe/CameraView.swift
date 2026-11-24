@@ -18,6 +18,7 @@ struct GridLines: View {
 }
 
 struct CameraView: View {
+    @ObservedObject private var loc = Loc.shared
     @StateObject private var cam = CameraService()
     let onCapture: (UIImage, String, Bool) -> Void
     let onClose: () -> Void
@@ -63,7 +64,7 @@ struct CameraView: View {
             Button {
                 stamp.toggle()
             } label: {
-                Text("Tem ngày")
+                Text(tr("Tem ngày"))
                     .font(.system(size: 12, weight: .semibold, design: .monospaced))
                     .padding(.horizontal, 12).frame(height: 38)
                     .background(stamp ? Color.gold : Color.white.opacity(0.15), in: Capsule())
@@ -72,7 +73,7 @@ struct CameraView: View {
             roundButton("arrow.triangle.2.circlepath.camera") { cam.flip() }
         }
         .padding(.horizontal, 12)
-        .padding(.vertical, 8)
+        .padding(.top, 14).padding(.bottom, 8)
     }
 
     private func roundButton(_ icon: String, active: Bool = false, action: @escaping () -> Void) -> some View {
@@ -88,7 +89,7 @@ struct CameraView: View {
     private var preview: some View {
         ZStack {
             if !cam.authorized {
-                Text("Hãy cho phép Camera trong Cài đặt → Vibe")
+                Text(tr("Hãy cho phép Camera trong Cài đặt → Vibe"))
                     .foregroundStyle(.white).multilineTextAlignment(.center).padding()
             } else if let f = cam.frame {
                 Image(uiImage: f).resizable().scaledToFit()
@@ -111,7 +112,7 @@ struct CameraView: View {
             HStack(spacing: 8) {
                 ForEach(Presets.all) { p in
                     Button { presetID = p.id } label: {
-                        Text(p.name.uppercased())
+                        Text(tr(p.name).uppercased())
                             .font(.system(size: 11, weight: .semibold, design: .monospaced))
                             .padding(.horizontal, 12).frame(height: 32)
                             .background(presetID == p.id ? Color.gold : Color.white.opacity(0.15), in: RoundedRectangle(cornerRadius: 9))

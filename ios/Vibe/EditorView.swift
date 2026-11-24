@@ -31,6 +31,7 @@ struct ExportItem: Identifiable {
 }
 
 struct ParamSlider: View {
+    @ObservedObject private var loc = Loc.shared
     let title: String
     @Binding var value: Double
     let range: ClosedRange<Double>
@@ -39,7 +40,7 @@ struct ParamSlider: View {
     var body: some View {
         VStack(spacing: 0) {
             HStack {
-                Text(title).font(.system(size: 13))
+                Text(tr(title)).font(.system(size: 13))
                 Spacer()
                 Text("\(Int(value.rounded()))")
                     .font(.system(size: 12, weight: .semibold, design: .monospaced))
@@ -54,12 +55,13 @@ struct ParamSlider: View {
 }
 
 struct Chip: View {
+    @ObservedObject private var loc = Loc.shared
     let title: String
     let on: Bool
     let action: () -> Void
     var body: some View {
         Button(action: action) {
-            Text(title)
+            Text(tr(title).uppercased())
                 .font(.system(size: 11, weight: .semibold, design: .monospaced)).lineLimit(1).fixedSize()
                 .padding(.horizontal, 10).frame(height: 32)
                 .background(on ? Color.gold : Color(white: 0.93), in: RoundedRectangle(cornerRadius: 9))
@@ -69,6 +71,7 @@ struct Chip: View {
 }
 
 struct EditorView: View {
+    @ObservedObject private var loc = Loc.shared
     @StateObject private var model: EditorModel
     let onClose: () -> Void
     @State private var tool: Tool = {
@@ -115,6 +118,7 @@ struct EditorView: View {
                 Image(systemName: "arrow.uturn.forward").frame(width: 38, height: 38)
             }.disabled(!model.canRedo)
             Spacer()
+            FlagToggle()
             Button {
                 exporting = true
                 model.renderFull { img in
@@ -122,7 +126,7 @@ struct EditorView: View {
                     if let img = img { exported = ExportItem(image: img) }
                 }
             } label: {
-                Text("Lưu")
+                Text(tr("Lưu"))
                     .font(.system(size: 15, weight: .bold))
                     .padding(.horizontal, 20).frame(height: 38)
                     .background(Color.gold, in: Capsule())
@@ -131,7 +135,7 @@ struct EditorView: View {
         }
         .foregroundStyle(Color.ink)
         .padding(.horizontal, 14)
-        .padding(.vertical, 6)
+        .padding(.top, 14).padding(.bottom, 6)
     }
 
     private var imageArea: some View {
@@ -178,7 +182,7 @@ struct EditorView: View {
                 Button { tool = t } label: {
                     VStack(spacing: 3) {
                         Image(systemName: t.icon).font(.system(size: 18)).frame(height: 24)
-                        Text(t.title.uppercased())
+                        Text(tr(t.title).uppercased())
                             .font(.system(size: 9, weight: .semibold, design: .monospaced))
                     }
                     .frame(maxWidth: .infinity)
@@ -194,6 +198,7 @@ struct EditorView: View {
 // MARK: - Các bảng công cụ
 
 struct FilterPanel: View {
+    @ObservedObject private var loc = Loc.shared
     @ObservedObject var model: EditorModel
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -220,7 +225,7 @@ struct FilterPanel: View {
                                 }
                                 .clipShape(RoundedRectangle(cornerRadius: 10))
                                 .overlay(RoundedRectangle(cornerRadius: 10).stroke(model.state.presetID == p.id ? Color.gold : Color.clear, lineWidth: 2.5))
-                                Text(p.name.uppercased())
+                                Text(tr(p.name).uppercased())
                                     .font(.system(size: 9, weight: .semibold, design: .monospaced))
                                     .foregroundStyle(Color.ink)
                                     .lineLimit(1)
@@ -236,6 +241,7 @@ struct FilterPanel: View {
 }
 
 struct AdjustPanel: View {
+    @ObservedObject private var loc = Loc.shared
     @ObservedObject var model: EditorModel
     static let items: [(String, String, ClosedRange<Double>)] = [
         ("Phơi sáng", "exposure", -100...100), ("Độ sáng", "brightness", -100...100),
@@ -262,6 +268,7 @@ struct AdjustPanel: View {
 }
 
 struct AdvancedPanel: View {
+    @ObservedObject private var loc = Loc.shared
     @ObservedObject var model: EditorModel
     private func b(_ kp: WritableKeyPath<CurveAdj, Double>) -> Binding<Double> {
         Binding(get: { model.state.curve[keyPath: kp] }, set: { model.state.curve[keyPath: kp] = $0 })
@@ -271,7 +278,7 @@ struct AdvancedPanel: View {
     }
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            Text("ĐƯỜNG CONG MÀU").font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
+            Text(tr("ĐƯỜNG CONG MÀU")).font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
             ParamSlider(title: "Vùng tối", value: b(\.shadows), range: -50...50, onCommit: { model.commit() })
             ParamSlider(title: "Vùng giữa", value: b(\.mids), range: -50...50, onCommit: { model.commit() })
             ParamSlider(title: "Vùng sáng", value: b(\.lights), range: -50...50, onCommit: { model.commit() })
@@ -279,7 +286,7 @@ struct AdvancedPanel: View {
             ParamSlider(title: "Kênh lục", value: b(\.g), range: -50...50, onCommit: { model.commit() })
             ParamSlider(title: "Kênh lam", value: b(\.b), range: -50...50, onCommit: { model.commit() })
             Divider()
-            Text("CHỈNH THEO VÙNG TRÒN").font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
+            Text(tr("CHỈNH THEO VÙNG TRÒN")).font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
             HStack {
                 Chip(title: "BẬT VÙNG TRÒN", on: model.state.radial.on) { model.state.radial.on.toggle(); model.commit() }
                 Chip(title: "ĐẢO VÙNG", on: model.state.radial.invert) { model.state.radial.invert.toggle(); model.commit() }
@@ -295,10 +302,11 @@ struct AdvancedPanel: View {
 }
 
 struct FilmPanel: View {
+    @ObservedObject private var loc = Loc.shared
     @ObservedObject var model: EditorModel
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("RÒ SÁNG").font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
+            Text(tr("RÒ SÁNG")).font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
             ScrollView(.horizontal, showsIndicators: false) { HStack {
                 ForEach(Array(["Cam trái", "Đỏ phải", "Vàng dưới", "Hai bên"].enumerated()), id: \.offset) { i, n in
                     Chip(title: n.uppercased(), on: model.state.leakStyle == i) { model.state.leakStyle = i; model.commit() }
@@ -306,7 +314,7 @@ struct FilmPanel: View {
             } }
             ParamSlider(title: "Độ mạnh rò sáng", value: Binding(get: { model.state.adj.leak }, set: { model.state.adj.leak = $0 }), range: 0...100, onCommit: { model.commit() })
             Divider()
-            Text("TEM NGÀY").font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
+            Text(tr("TEM NGÀY")).font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
             ScrollView(.horizontal, showsIndicators: false) { HStack {
                 Chip(title: "BẬT TEM NGÀY", on: model.state.stampOn) { model.state.stampOn.toggle(); model.commit() }
                 ForEach(Array(["Cam", "Trắng", "Xanh"].enumerated()), id: \.offset) { i, n in
@@ -318,11 +326,11 @@ struct FilmPanel: View {
                     Chip(title: n.uppercased(), on: model.state.stampPos == i) { model.state.stampPos = i; model.commit() }
                 }
             } }
-            TextField("Để trống = ngày hôm nay", text: $model.state.stampText)
+            TextField(tr("Để trống = ngày hôm nay"), text: $model.state.stampText)
                 .textFieldStyle(.roundedBorder)
                 .onSubmit { model.commit() }
             Divider()
-            Text("KHUNG ẢNH").font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
+            Text(tr("KHUNG ẢNH")).font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack {
                     ForEach(FrameStyle.allCases) { f in
@@ -335,10 +343,11 @@ struct FilmPanel: View {
 }
 
 struct CropPanel: View {
+    @ObservedObject private var loc = Loc.shared
     @ObservedObject var model: EditorModel
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
-            Text("TỈ LỆ KHUNG").font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
+            Text(tr("TỈ LỆ KHUNG")).font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack {
                     ForEach(CropAspect.allCases) { a in
@@ -346,7 +355,7 @@ struct CropPanel: View {
                     }
                 }
             }
-            Text("XOAY & LẬT").font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
+            Text(tr("XOAY & LẬT")).font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
             HStack(spacing: 10) {
                 toolButton("rotate.left", "Trái 90°") { model.state.rotation = (model.state.rotation + 3) % 4; model.commit() }
                 toolButton("rotate.right", "Phải 90°") { model.state.rotation = (model.state.rotation + 1) % 4; model.commit() }
@@ -358,7 +367,7 @@ struct CropPanel: View {
         Button(action: action) {
             VStack(spacing: 4) {
                 Image(systemName: icon).font(.system(size: 18))
-                Text(title).font(.system(size: 11))
+                Text(tr(title)).font(.system(size: 11))
             }
             .frame(maxWidth: .infinity).frame(height: 56)
             .background(Color(white: 0.95), in: RoundedRectangle(cornerRadius: 12))
@@ -368,10 +377,11 @@ struct CropPanel: View {
 }
 
 struct TextPanel: View {
+    @ObservedObject private var loc = Loc.shared
     @ObservedObject var model: EditorModel
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            TextField("Nhập chữ lên ảnh", text: $model.state.text.text)
+            TextField(tr("Nhập chữ lên ảnh"), text: $model.state.text.text)
                 .textFieldStyle(.roundedBorder)
                 .onSubmit { model.commit() }
             HStack {
@@ -388,6 +398,7 @@ struct TextPanel: View {
 }
 
 struct ExportSheet: View {
+    @ObservedObject private var loc = Loc.shared
     let item: ExportItem
     @State private var saved = false
     @State private var failed = false
@@ -396,7 +407,7 @@ struct ExportSheet: View {
     var body: some View {
         VStack(spacing: 16) {
             Capsule().fill(Color(white: 0.8)).frame(width: 40, height: 5).padding(.top, 8)
-            Text("Ảnh đã sẵn sàng").font(.system(size: 22, weight: .bold, design: .serif))
+            Text(tr("Ảnh đã sẵn sàng")).font(.system(size: 22, weight: .bold, design: .serif))
             Image(uiImage: item.image).resizable().scaledToFit()
                 .clipShape(RoundedRectangle(cornerRadius: 8)).frame(maxHeight: 320)
             Text("\(Int(item.image.size.width)) × \(Int(item.image.size.height)) px")
@@ -407,7 +418,7 @@ struct ExportSheet: View {
                     failed = !ok
                 }
             } label: {
-                Text(saved ? "Đã lưu vào Ảnh ✓" : "Lưu vào Ảnh")
+                Text(saved ? tr("Đã lưu vào Ảnh ✓") : tr("Lưu vào Ảnh"))
                     .font(.system(size: 16, weight: .bold))
                     .frame(maxWidth: .infinity).frame(height: 50)
                     .background(Color.gold, in: RoundedRectangle(cornerRadius: 14))
@@ -415,14 +426,14 @@ struct ExportSheet: View {
             }
             .disabled(saved)
             Button { sharing = true } label: {
-                Text("Chia sẻ")
+                Text(tr("Chia sẻ"))
                     .font(.system(size: 16, weight: .semibold))
                     .frame(maxWidth: .infinity).frame(height: 50)
                     .background(Color(white: 0.94), in: RoundedRectangle(cornerRadius: 14))
                     .foregroundStyle(Color.ink)
             }
             if failed {
-                Text("Chưa lưu được. Hãy cho phép Vibe thêm ảnh trong Cài đặt → Vibe → Ảnh.")
+                Text(tr("Chưa lưu được. Hãy cho phép Vibe thêm ảnh trong Cài đặt → Vibe → Ảnh."))
                     .font(.system(size: 12)).foregroundStyle(.red).multilineTextAlignment(.center)
             }
             Spacer()
