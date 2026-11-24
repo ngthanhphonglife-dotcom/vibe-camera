@@ -1,0 +1,9 @@
+{
+  "appId": "com.ngthanhphonglife.vibe",
+  "appName": "Vibe",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "backgroundColor": "#0e1116"
+  }
+}
