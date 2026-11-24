@@ -3,11 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#0e1116">
+<meta name="theme-color" content="#0c0c0e">
 <title>Vibe Camera</title>
 <!--PWA-->
 <style>
-:root{--bg:#0e1116;--panel:#151a22;--panel2:#1c2330;--line:#272f3e;--text:#e8ecf3;--muted:#8b95a7;--accent:#7c5cff;--accent2:#22d3ee;--danger:#ff5d6c;--r:12px;
+:root{--bg:#0c0c0e;--panel:#141416;--panel2:#1c1c1f;--line:#2a2a2e;--text:#f2f1ee;--muted:#8d8d93;--accent:#d4a62f;--accent2:#f0d078;--danger:#ff5d6c;--r:12px;--mono:ui-monospace,SFMono-Regular,Menlo,Consolas,'Courier New',monospace;--serif:ui-serif,'New York',Georgia,'Times New Roman',serif;
 --safe-b:env(safe-area-inset-bottom,0px);--safe-t:env(safe-area-inset-top,0px)}
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:14px/1.4 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;-webkit-user-select:none;user-select:none}
@@ -90,9 +90,41 @@ input[type=color]{width:44px;height:36px;border:1px solid var(--line);border-rad
 .camopt{background:#0008;color:#fff;border-color:#fff3}.camopt.on{background:#fff;color:#000}
 #camShot{width:72px;height:72px;border-radius:50%;border:4px solid #fff;background:#ffffff33;box-shadow:0 0 0 4px #000 inset;padding:0}
 #camShot:active{background:#fff}
+
+/* ===== Giao diện v1.1: tông than xám + vàng kim, chữ khắc kiểu máy ảnh, tiêu đề serif ===== */
+.brand b{font-family:var(--serif);font-size:19px;font-weight:700;letter-spacing:.2px}
+.brand small{font-family:var(--mono);font-size:10.5px;letter-spacing:1.4px;text-transform:uppercase}
+h3{font-family:var(--mono);font-size:10.5px;letter-spacing:1.6px;font-weight:600;color:#a9a9af}
+h3::before{content:'';display:inline-block;width:6px;height:6px;border-radius:50%;background:var(--accent);margin-right:8px;vertical-align:1px}
+.card h2,#empty h2{font-family:var(--serif);font-weight:700;letter-spacing:.2px}
+#empty h2{font-size:26px}
+#empty{border-color:#3a3a40;background:#141416cc;border-radius:20px}
+#nav button{font-family:var(--mono);font-size:9.5px;letter-spacing:.8px;text-transform:uppercase;font-weight:600}
+#nav button.on{background:#d4a62f1c;color:var(--accent2);box-shadow:0 0 0 1px #d4a62f88 inset}
+.btn,.tile{border-radius:12px}
+.btn.primary{background:linear-gradient(160deg,#f3d98a,#d4a62f 55%,#a67c1a);color:#17130a;border-color:transparent;font-weight:700}
+.ib.on{background:var(--accent);color:#17130a}
+.chip{border-radius:9px;font-family:var(--mono);font-size:11.5px;letter-spacing:.3px;height:32px}
+.chip.on{background:var(--accent);border-color:var(--accent);color:#17130a}
+.sl .lb{font-size:12.5px}.sl .lb output{font-family:var(--mono);color:var(--accent2);font-size:12px}
+input[type=range]::-webkit-slider-runnable-track{background:linear-gradient(#3a3a40,#3a3a40)}
+input[type=range]::-webkit-slider-thumb{background:radial-gradient(circle at 35% 30%,#fff,#cfcfd4 60%,#8d8d93);border:2px solid #17181b;box-shadow:0 2px 8px #000a}
+input[type=range]::-moz-range-thumb{background:#e6e6ea;border:2px solid #17181b}
+.fth{position:relative;border-radius:10px;background:#101012}
+.fth span{font-family:var(--mono);font-size:10.5px;letter-spacing:.4px;text-transform:uppercase;font-weight:600;padding:7px 0}
+.fth i{position:absolute;left:6px;top:5px;font:700 10px var(--mono);letter-spacing:.8px;color:#17130a;background:var(--accent2);padding:1px 5px;border-radius:4px;font-style:normal;opacity:.95}
+.fth.on{border-color:var(--accent)}
+.hist button.cur{border-color:var(--accent);background:#d4a62f1a}
+.hist small,.hint{font-family:var(--mono);font-size:11px}
+#toast{font-family:var(--mono);font-size:12px;background:#1c1c1f}
+#zoombar span{font-family:var(--mono)}
+#camShot{border-color:#f2f1ee;box-shadow:0 0 0 4px #000 inset,0 0 0 2px var(--accent)}
+.camfil .chip{background:#1c1c1f}
+select,textarea,input[type=text]{border-radius:10px}
+.logo{border-radius:8px}
 @media (max-width:899px){
  #app{grid-template-columns:minmax(0,1fr);grid-template-rows:calc(52px + var(--safe-t)) minmax(0,1fr) auto calc(62px + var(--safe-b));grid-template-areas:"top" "stage" "panel" "nav"}
- #top{padding-left:10px;padding-right:10px;gap:2px}.brand small,.btn span,.hide-m{display:none}.hide-d{display:inline-grid}
+ #top{padding-left:10px;padding-right:10px;gap:2px}.brand small,.brand b,.btn span,.hide-m{display:none}#nav button{white-space:nowrap;font-size:8.5px;letter-spacing:.3px;min-width:58px}.hide-d{display:inline-grid}
  .btn{padding:0 10px}.brand{margin-right:4px}
  #nav{flex-direction:row;justify-content:space-around;border-right:0;border-top:1px solid var(--line);padding:6px 6px calc(6px + var(--safe-b));overflow-x:auto}
  #nav button{flex:1;min-width:52px;padding:6px 2px}
@@ -105,7 +137,7 @@ input[type=color]{width:44px;height:36px;border:1px solid var(--line);border-rad
 <body>
 <div id="app">
  <header id="top">
-  <div class="brand"><span class="logo"></span><b>Vibe</b><small>Chỉnh ảnh</small></div>
+  <div class="brand"><span class="logo"></span><b>(Vibe) Camera</b><small>Edit</small></div>
   <button class="btn" id="btnOpen" title="Mở ảnh (Ctrl+O)"><span data-ico="image"></span><span>Mở ảnh</span></button>
   <button class="ib" id="btnCam" title="Chụp ảnh"><span data-ico="camera"></span></button>
   <span class="sep"></span>
@@ -428,7 +460,7 @@ function drawUI(live){
  }
  if(S.mode==='text'&&S.sel){const t=S.texts.find(q=>q.id===S.sel);
   if(t){const m=textMetrics(t,cps),cx=(t.x-vc.x)/vc.w*dw,cy=(t.y-vc.y)/vc.h*dh,pad=8;
-   g.setLineDash([6,4]);g.strokeStyle='#22d3ee';g.lineWidth=1.5;g.strokeRect(cx-m.w/2-pad,cy-m.h/2-pad,m.w+pad*2,m.h+pad*2);g.setLineDash([])}}
+   g.setLineDash([6,4]);g.strokeStyle='#f0d078';g.lineWidth=1.5;g.strokeRect(cx-m.w/2-pad,cy-m.h/2-pad,m.w+pad*2,m.h+pad*2);g.setLineDash([])}}
  if(live&&live.pts.length){g.lineCap='round';g.lineJoin='round';g.lineWidth=Math.max(1,live.size*cps);
   g.strokeStyle=live.erase?'rgba(255,255,255,.55)':live.color;g.globalAlpha=live.erase?1:live.opacity;g.beginPath();
   live.pts.forEach((p,i)=>{const X=(p[0]-vc.x)/vc.w*dw,Y=(p[1]-vc.y)/vc.h*dh;if(i)g.lineTo(X,Y);else{g.moveTo(X,Y);if(live.pts.length===1)g.lineTo(X+.01,Y)}});g.stroke();g.globalAlpha=1}
@@ -506,7 +538,7 @@ function setAspect(id){
 /* -- Bộ lọc -- */
 const thumbCv={};
 (()=>{const p=$('#pane-filter');p.innerHTML=`<div class="group"><h3>Bộ lọc</h3><div class="fgrid" id="fgrid"></div></div><div class="group" id="fAmt"><h3>Cường độ</h3></div>`;
- const grid=$('#fgrid');PRESETS.forEach(f=>{const b=document.createElement('button');b.className='fth';b.dataset.f=f.id;const c=document.createElement('canvas');c.width=c.height=96;thumbCv[f.id]=c;b.appendChild(c);b.insertAdjacentHTML('beforeend',`<span>${f.name}</span>`);
+ const grid=$('#fgrid');PRESETS.forEach(f=>{const b=document.createElement('button');b.className='fth';b.dataset.f=f.id;const c=document.createElement('canvas');c.width=c.height=96;thumbCv[f.id]=c;b.appendChild(c);b.insertAdjacentHTML('beforeend',`<i>${String(PRESETS.indexOf(f)).padStart(2,'0')}</i><span>${f.name}</span>`);
   b.onclick=()=>{S.filter={id:f.id,amt:f.id==='none'?100:(S.filter.id==='none'?100:S.filter.amt)};syncUI();commit('Bộ lọc: '+f.name);schedule()};grid.appendChild(b)});
  ctl.famt=mkSlider($('#fAmt'),{label:'Mức áp dụng',min:0,max:100,def:100,val:()=>S.filter.amt,onInput:v=>{S.filter.amt=v;schedule()},onCommit:()=>commit('Cường độ bộ lọc')});
 })();
