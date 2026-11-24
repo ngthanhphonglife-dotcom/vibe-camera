@@ -26,3 +26,29 @@ jobs:
       - name: In lỗi chi tiết
         if: failure()
         run: grep -E "error:" build.log | sort -u | head -60
+
+      - name: Chạy thử trên trình giả lập và chụp màn hình
+        if: success()
+        run: |
+          set -x
+          APP=$(find ~/Library/Developer/Xcode/DerivedData -path "*Debug-iphonesimulator/Vibe.app" -maxdepth 6 | head -1)
+          DEV=$(xcrun simctl list devices available | grep -E "iPhone 1[5-7]|iPhone 16|iPhone 17" | head -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot "$DEV"
+          xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl install "$DEV" "$APP"
+          mkdir -p shots
+          xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe; sleep 4
+          xcrun simctl io "$DEV" screenshot shots/0_home.png
+          xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe
+          for t in filter adjust advanced film crop text; do
+            xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -tool=$t -preset=f200 -stamp; sleep 5
+            xcrun simctl io "$DEV" screenshot shots/1_$t.png
+            xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe
+          done
+          xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -tool=filter -preset=dispo; sleep 5
+          xcrun simctl io "$DEV" screenshot shots/2_dispo.png
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: shots
+          path: shots

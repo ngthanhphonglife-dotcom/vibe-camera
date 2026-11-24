@@ -71,7 +71,10 @@ struct Chip: View {
 struct EditorView: View {
     @StateObject private var model: EditorModel
     let onClose: () -> Void
-    @State private var tool: Tool = .filter
+    @State private var tool: Tool = {
+        if let a = CommandLine.arguments.first(where: { $0.hasPrefix("-tool=") }), let t = Tool(rawValue: String(a.dropFirst(6))) { return t }
+        return .filter
+    }()
     @State private var exported: ExportItem?
     @State private var exporting = false
 

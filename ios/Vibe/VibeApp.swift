@@ -69,6 +69,14 @@ struct HomeView: View {
                 EditorView(image: s.image, presetID: s.presetID, stamp: s.stamp, onClose: { route = nil })
             }
         }
+        .onAppear {
+            // Chế độ kiểm thử giao diện (chỉ chạy khi có tham số -demo)
+            let args = CommandLine.arguments
+            if args.contains("-demo") {
+                let preset = args.first(where: { $0.hasPrefix("-preset=") })?.dropFirst(8) ?? "none"
+                route = .editor(EditorSession(image: DemoSupport.sampleImage(), presetID: String(preset), stamp: args.contains("-stamp")))
+            }
+        }
         .onChange(of: pickerItem) { _, item in
             guard let item = item else { return }
             Task {
