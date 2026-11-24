@@ -1,0 +1,27 @@
+name: ASC status
+on:
+  workflow_dispatch:
+jobs:
+  status:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Query App Store Connect
+        env:
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+        run: |
+          pip install -q pyjwt cryptography requests
+          python3 - <<'PY'
+          import os,time,jwt,requests
+          t=jwt.encode({"iss":os.environ["ISS"],"iat":int(time.time()),"exp":int(time.time())+900,"aud":"appstoreconnect-v1"},os.environ["P8"],algorithm="ES256",headers={"kid":os.environ["KID"]})
+          H={"Authorization":"Bearer "+t}
+          def g(u):
+              r=requests.get("https://api.appstoreconnect.apple.com"+u,headers=H);print(u,r.status_code);return r.json()
+          apps=g("/v1/apps?fields[apps]=name,bundleId")
+          for a in apps.get("data",[]): print("APP",a["id"],a["attributes"])
+          for a in apps.get("data",[]):
+              b=g(f"/v1/builds?filter[app]={a['id']}&limit=20&sort=-uploadedDate&fields[builds]=version,processingState,uploadedDate,expired,minOsVersion")
+              for x in b.get("data",[]): print("BUILD",x["attributes"])
+              if "errors" in b: print(b["errors"])
+          PY
