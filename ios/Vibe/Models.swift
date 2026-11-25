@@ -63,10 +63,15 @@ enum Presets {
         Preset(id: "noir", name: "Noir", d: A(["contrast": 40, "brightness": -4, "grain": 40, "vignette": 34, "clarity": 25]), mono: true),
         Preset(id: "dispo", name: "Dùng 1 lần", d: A(["contrast": 14, "saturation": 22, "warmth": 14, "grain": 30, "vignette": 30, "leak": 38, "glow": 16])),
         Preset(id: "dream", name: "Mơ màng", d: A(["brightness": 8, "exposure": 8, "fade": 22, "saturation": -6, "glow": 60, "contrast": -8])),
-        Preset(id: "hdr", name: "HDR", d: A(["clarity": 60, "saturation": 18, "contrast": 14, "shadows": 30, "highlights": -24]))
+        Preset(id: "hdr", name: "HDR", d: A(["clarity": 60, "saturation": 18, "contrast": 14, "shadows": 30, "highlights": -24])),
+        Preset(id: "golden", name: "Giờ vàng", d: A(["warmth": 30, "saturation": 18, "brightness": 4, "highlights": -10, "glow": 18, "vignette": 12]), shadowTone: [6, 2, -10], highlightTone: [18, 10, -8]),
+        Preset(id: "cream", name: "Kem", d: A(["warmth": 14, "fade": 26, "saturation": -12, "brightness": 8, "contrast": -10, "glow": 10]), highlightTone: [8, 6, 0]),
+        Preset(id: "mint", name: "Bạc hà", d: A(["fade": 22, "saturation": -8, "warmth": -10, "tint": -10, "brightness": 4, "grain": 12]), shadowTone: [-6, 10, 8], highlightTone: [-4, 8, 6]),
+        Preset(id: "rain", name: "Mưa", d: A(["saturation": -30, "warmth": -22, "contrast": 12, "fade": 12, "grain": 20, "vignette": 24]), shadowTone: [-8, 2, 14]),
+        Preset(id: "silver", name: "Bạc", d: A(["contrast": 22, "saturation": -55, "fade": 14, "clarity": 18, "grain": 18, "vignette": 16]))
     ]
     /// Bộ lọc dành cho Vibe PLUS (bản miễn phí giữ 11 bộ lọc còn lại).
-    static let plusIDs: Set<String> = ["sepia", "cine", "drama", "f800", "slide", "neon", "cross", "noir", "dispo", "dream", "hdr"]
+    static let plusIDs: Set<String> = ["sepia", "cine", "drama", "f800", "slide", "neon", "cross", "noir", "dispo", "dream", "hdr", "mint", "rain", "silver"]
     static func isLocked(_ id: String) -> Bool { plusIDs.contains(id) && !PlusStore.isPlusCached }
 
     /// Bộ lọc có sẵn + bộ màu LUT người dùng nhập.

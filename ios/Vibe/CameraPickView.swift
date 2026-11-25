@@ -45,6 +45,11 @@ struct VirtualCamera: Identifiable, Equatable {
         VirtualCamera(id: "xpro", name: "Xử lý chéo", code: "X-PRO", presetID: "cross"),
         VirtualCamera(id: "dream", name: "Mơ màng", code: "SOFT", presetID: "dream"),
         VirtualCamera(id: "hdr", name: "HDR", code: "HDR", presetID: "hdr"),
+        VirtualCamera(id: "golden", name: "Giờ vàng", code: "GOLDEN", presetID: "golden"),
+        VirtualCamera(id: "cream", name: "Kem", code: "CREAM", presetID: "cream"),
+        VirtualCamera(id: "mint", name: "Bạc hà", code: "MINT", presetID: "mint"),
+        VirtualCamera(id: "rain", name: "Mưa", code: "RAIN", presetID: "rain"),
+        VirtualCamera(id: "silver", name: "Bạc", code: "SILVER", presetID: "silver"),
     ]
 
     /// Bỏ các máy có bộ lọc đã ẩn trong Cài đặt; thêm LUT người dùng như một máy riêng.

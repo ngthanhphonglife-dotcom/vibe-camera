@@ -12,9 +12,19 @@ struct VibeApp: App {
 
 struct RootView: View {
     @State private var intro = !CommandLine.arguments.contains("-demo") || CommandLine.arguments.contains("-intro")
+    @State private var onboard = CommandLine.arguments.contains("-onboard")
+        || (!CommandLine.arguments.contains("-demo") && !UserDefaults.standard.bool(forKey: "onboarded"))
     var body: some View {
         ZStack {
             HomeView()
+            if onboard && !intro {
+                OnboardingView {
+                    UserDefaults.standard.set(true, forKey: "onboarded")
+                    withAnimation(.easeOut(duration: 0.25)) { onboard = false }
+                }
+                .transition(.opacity)
+                .zIndex(1)
+            }
             if intro {
                 IntroView { intro = false }
                     .transition(.opacity)
@@ -114,7 +124,7 @@ struct HomeView: View {
         .onAppear {
             // Chế độ kiểm thử giao diện (chỉ chạy khi có tham số -demo)
             let args = CommandLine.arguments
-            if args.contains("-demo") && !args.contains("-intro") {
+            if args.contains("-demo") && !args.contains("-intro") && !args.contains("-onboard") {
                 let preset = args.first(where: { $0.hasPrefix("-preset=") })?.dropFirst(8) ?? "none"
                 if args.contains("-en") { Loc.shared.lang = "en" }
                 if args.contains("-vi") { Loc.shared.lang = "vi" }

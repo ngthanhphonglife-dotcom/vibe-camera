@@ -69,6 +69,14 @@ jobs:
           xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -cam; sleep 5
           xcrun simctl io "$DEV" screenshot shots/6_cam.png
           xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
+          for pr in golden mint silver; do
+            xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -tool=filter -preset=$pr; sleep 5
+            xcrun simctl io "$DEV" screenshot shots/9_$pr.png
+            xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
+          done
+          xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -onboard -en; sleep 4
+          xcrun simctl io "$DEV" screenshot shots/9_onboard.png
+          xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
           xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -intro; sleep 0.1
           xcrun simctl io "$DEV" screenshot shots/5_intro.png
       - uses: actions/upload-artifact@v4

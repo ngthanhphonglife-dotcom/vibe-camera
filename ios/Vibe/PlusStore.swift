@@ -121,7 +121,7 @@ struct PlusView: View {
                     .padding(.top, 30)
 
                     VStack(alignment: .leading, spacing: 12) {
-                        benefit("camera.filters", L("Thêm 11 bộ lọc phim: 800, Slide, Điện ảnh, Noir, Dùng 1 lần…", "11 more film styles: 800, Slide, Cinema, Noir, Disposable…"))
+                        benefit("camera.filters", L("Thêm 14 bộ lọc phim: 800, Slide, Điện ảnh, Noir, Dùng 1 lần…", "14 more film styles: 800, Slide, Cinema, Noir, Disposable…"))
                         benefit("camera.on.rectangle", L("Mở khóa mọi máy ảnh khi chọn máy sau khi chụp", "Every camera unlocked in the camera picker"))
                         benefit("sparkles", L("Bộ lọc mới trong các bản cập nhật sau", "New styles in future updates"))
                         benefit("heart.fill", L("Ủng hộ nhà phát triển độc lập tại Việt Nam", "Support an independent developer in Vietnam"))
