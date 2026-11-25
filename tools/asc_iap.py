@@ -55,7 +55,7 @@ def closest(points, target):
 def upload_shot(kind, rel_type, rel_id):
     data = open(SHOT, "rb").read()
     j = call("POST", f"/v1/{kind}", {"data": {"type": kind, "attributes": {"fileName": "plus.png", "fileSize": len(data)},
-                                     "relationships": {rel_type: {"data": {"type": rel_type if rel_type != "inAppPurchaseV2" else "inAppPurchases", "id": rel_id}}}}})
+                                     "relationships": {rel_type: {"data": {"type": {"subscription": "subscriptions", "inAppPurchaseV2": "inAppPurchases"}[rel_type], "id": rel_id}}}}})
     if not j: return
     sid = j["data"]["id"]
     for op in j["data"]["attributes"]["uploadOperations"]:
@@ -146,8 +146,9 @@ def main():
              "attributes": {"availableInNewTerritories": True},
              "relationships": {"inAppPurchase": {"data": {"type": "inAppPurchases", "id": iid}}, "availableTerritories": {"data": terr}}}},
              ok=(200, 201, 409))
-        sched = call("GET", f"/v2/inAppPurchases/{iid}/iapPriceSchedule", ok=(200, 404))
-        if not sched or not sched.get("data"):
+        manual = call("GET", f"/v1/inAppPurchasePriceSchedules/{iid}/manualPrices", ok=(200, 404))
+        print("   manual prices", len((manual or {}).get("data", [])))
+        if not manual or not manual.get("data"):
             pts = all_pages(f"/v2/inAppPurchases/{iid}/pricePoints?filter[territory]=VNM&limit=200")
             base = closest(pts, price)
             call("POST", "/v1/inAppPurchasePriceSchedules", {
