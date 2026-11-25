@@ -1,0 +1,55 @@
+name: App Store shots
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  check:
+    runs-on: macos-15
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - name: Chọn Xcode 26
+        run: |
+          X=$(ls -d /Applications/Xcode_26*.app 2>/dev/null | sort -V | tail -1)
+          sudo xcode-select -s "$X/Contents/Developer"
+          xcodebuild -version
+      - name: Cài XcodeGen
+        run: brew install xcodegen
+      - name: Tạo project và build thử (mô phỏng)
+        run: |
+          cd ios
+          xcodegen generate
+          set -o pipefail
+          xcodebuild -project Vibe.xcodeproj -scheme Vibe -sdk iphonesimulator -configuration Debug \
+            -destination 'generic/platform=iOS Simulator' CODE_SIGNING_ALLOWED=NO build 2>&1 | tee ../build.log | grep -E "error:|warning: unre|BUILD|\*\* " | head -80
+      - name: In lỗi chi tiết
+        if: failure()
+        run: grep -E "error:" build.log | sort -u | head -60
+
+      - name: Chụp ảnh thô khung 6.9 inch
+        run: |
+          APP=$(find ~/Library/Developer/Xcode/DerivedData -path "*Debug-iphonesimulator/Vibe.app" -maxdepth 6 | head -1)
+          DEV=$(xcrun simctl list devices available | grep -E "iPhone 1[5-9] Pro Max" | tail -1 | grep -oE "[0-9A-F-]{36}")
+          xcrun simctl boot "$DEV"; xcrun simctl bootstatus "$DEV" -b
+          xcrun simctl install "$DEV" "$APP"
+          xcrun simctl privacy "$DEV" grant camera com.ngthanhphonglife.vibe || true
+          mkdir -p shots
+          shot() { xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo "$@" >/dev/null; sleep 6; }
+          for L in en vi; do
+            shot -pick -preset=f200 -$L;  xcrun simctl io "$DEV" screenshot shots/${L}_1_pick.png;  xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
+            shot -tool=filter -preset=f200 -stamp -$L; xcrun simctl io "$DEV" screenshot shots/${L}_2_filter.png; xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
+            shot -tool=adjust -preset=vintage -$L; xcrun simctl io "$DEV" screenshot shots/${L}_3_adjust.png; xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
+            shot -cam -$L; xcrun simctl io "$DEV" screenshot shots/${L}_4_cam.png; xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
+            shot -plus -$L; xcrun simctl io "$DEV" screenshot shots/${L}_5_plus.png; xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
+            shot -settings -$L; xcrun simctl io "$DEV" screenshot shots/${L}_6_settings.png; xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
+          done
+          file shots/*.png | head -3
+      - name: Đẩy ảnh thô lên nhánh store-shots
+        if: always()
+        run: |
+          cd shots || exit 0
+          git init -q -b store-shots
+          git config user.name "ci"; git config user.email "ci@example.com"
+          git add -A; git commit -qm "store shots ${{ github.sha }}"
+          git push -f "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" store-shots
