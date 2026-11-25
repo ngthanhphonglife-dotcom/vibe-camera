@@ -109,6 +109,8 @@ private let en: [String: String] = [
     "đèn đêm": "Neon night",
     "dùng 1 lần": "Disposable",
     "mơ màng": "Dreamy",
+    "tỉ lệ khung": "ASPECT RATIO",
+    "xoay & lật": "ROTATE & FLIP",
     "kiểu chữ": "FONT",
     "hệ thống": "System",
     "có chân": "Serif",
