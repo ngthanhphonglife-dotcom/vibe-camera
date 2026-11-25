@@ -129,7 +129,7 @@ struct CameraView: View {
             LabelDrum(labels: list.map { ($0.locked ? "✦" : "") + tr($0.name).uppercased() },
                       index: Binding(get: { list.firstIndex(where: { $0.presetID == presetID }) ?? 0 },
                                      set: { presetID = list[max(0, min(list.count - 1, $0))].presetID }),
-                      vertical: false, spacing: 0.34, step: 30, fontSize: 13)
+                      vertical: false, spacing: 0.58, step: 42, fontSize: 12)
                 .frame(height: 40)
             if let c = list.first(where: { $0.presetID == presetID }) {
                 Text(c.locked ? c.code + " · PLUS" : c.code)
