@@ -19,7 +19,8 @@ final class AppSettings: ObservableObject {
     @Published var hiddenPresets: Set<String> { didSet { d.set(Array(hiddenPresets), forKey: "s.hidden") } }
 
     init() {
-        func b(_ k: String, _ def: Bool) -> Bool { d.object(forKey: k) == nil ? def : d.bool(forKey: k) }
+        let ud = UserDefaults.standard
+        func b(_ k: String, _ def: Bool) -> Bool { ud.object(forKey: k) == nil ? def : ud.bool(forKey: k) }
         haptics = b("s.haptics", true)
         mirrorFront = b("s.mirror", true)
         heif = b("s.heif", false)
@@ -27,7 +28,7 @@ final class AppSettings: ObservableObject {
         defaultGrid = b("s.grid", false)
         defaultHist = b("s.hist", false)
         cameraPick = b("s.pick", true)
-        hiddenPresets = Set(d.stringArray(forKey: "s.hidden") ?? [])
+        hiddenPresets = Set(ud.stringArray(forKey: "s.hidden") ?? [])
     }
 
     var maxSide: CGFloat { fullRes ? 4096 : 2048 }
@@ -48,10 +49,11 @@ final class AppStats: ObservableObject {
     }()
 
     init() {
-        shutterCount = d.integer(forKey: "st.count")
-        firstPhoto = d.object(forKey: "st.first") as? Date
-        days = d.stringArray(forKey: "st.days") ?? []
-        styleCounts = (d.dictionary(forKey: "st.styles") as? [String: Int]) ?? [:]
+        let ud = UserDefaults.standard
+        shutterCount = ud.integer(forKey: "st.count")
+        firstPhoto = ud.object(forKey: "st.first") as? Date
+        days = ud.stringArray(forKey: "st.days") ?? []
+        styleCounts = (ud.dictionary(forKey: "st.styles") as? [String: Int]) ?? [:]
     }
 
     func recordShot(preset: String) {
