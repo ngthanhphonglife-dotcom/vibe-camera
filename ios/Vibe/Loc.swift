@@ -6,7 +6,7 @@ final class Loc: ObservableObject {
     @Published var lang: String {
         didSet { UserDefaults.standard.set(lang, forKey: "vibe.lang") }
     }
-    init() { lang = UserDefaults.standard.string(forKey: "vibe.lang") ?? "vi" }
+    init() { lang = UserDefaults.standard.string(forKey: "vibe.lang") ?? "en" }
 }
 
 func tr(_ s: String) -> String {
