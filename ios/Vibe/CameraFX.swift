@@ -110,33 +110,59 @@ struct IrisOverlay: View {
 
 // MARK: - Ống kính
 
-/// Ống kính có vòng khía, mặt kính phản chiếu và lá khẩu bên trong.
+/// Ống kính: vòng bạc có khía, viền vàng kim, mặt kính và lá khẩu (giống tools/draw_icon.py).
 struct LensView: View {
     var size: CGFloat
     var open: CGFloat
     var spin: Double = 0
     var body: some View {
+        let k = size / 150
         ZStack {
-            Circle().fill(Color.ink)
-            // Vòng khía
+            Circle().fill(LinearGradient(colors: [Color(white: 0.94), Color(white: 0.61)], startPoint: .top, endPoint: .bottom))
+            Circle().stroke(Color.black.opacity(0.18), lineWidth: 1)
             Circle()
-                .stroke(Color(white: 0.25), style: StrokeStyle(lineWidth: size * 0.05, dash: [size * 0.012, size * 0.012]))
-                .padding(size * 0.03)
+                .stroke(Color(white: 0.46).opacity(0.9), style: StrokeStyle(lineWidth: size * 0.04, dash: [size * 0.012, size * 0.012]))
+                .padding(7 * k)
                 .rotationEffect(.degrees(spin))
-            Circle().stroke(Color.gold.opacity(0.8), lineWidth: 1.5).padding(size * 0.1)
-            // Mặt kính
+            Circle().stroke(Color.gold, lineWidth: 2).padding(15 * k)
+            Circle().fill(Color.ink).padding(18 * k)
             ZStack {
                 RadialGradient(colors: [Color(red: 0.32, green: 0.28, blue: 0.48), Color(red: 0.05, green: 0.06, blue: 0.12)],
                                center: UnitPoint(x: 0.4, y: 0.35), startRadius: 2, endRadius: size * 0.4)
-                Circle().fill(Color.white.opacity(0.55)).frame(width: size * 0.09).offset(x: -size * 0.1, y: -size * 0.11).blur(radius: 2)
+                Circle().fill(Color.white.opacity(0.55)).frame(width: size * 0.09).offset(x: -size * 0.1, y: -size * 0.11).blur(radius: 1.5)
                 Circle().fill(Color.white.opacity(0.25)).frame(width: size * 0.04).offset(x: size * 0.08, y: size * 0.09)
                 IrisOverlay(open: open, color: Color(white: 0.07))
             }
             .clipShape(Circle())
-            .padding(size * 0.14)
-            Circle().stroke(Color.black, lineWidth: size * 0.02).padding(size * 0.14)
+            .padding(25 * k)
+            Circle().stroke(Color.black, lineWidth: 3).padding(25 * k)
         }
         .frame(width: size, height: size)
+    }
+}
+
+/// Thân máy ảnh 240pt — cùng số đo với icon app và màn khởi động.
+struct CameraBody: View {
+    var open: CGFloat
+    var spin: Double = 0
+    var body: some View {
+        ZStack {
+            LinearGradient(colors: [.white, Color(white: 0.93)], startPoint: .top, endPoint: .bottom)
+            LinearGradient(colors: [Color(white: 0.88), Color(white: 0.78)], startPoint: .top, endPoint: .bottom)
+                .frame(height: 78).frame(maxHeight: .infinity, alignment: .top)
+            Rectangle().fill(Color.black.opacity(0.15)).frame(height: 1.5).position(x: 120, y: 78)
+            RoundedRectangle(cornerRadius: 7)
+                .fill(LinearGradient(colors: [Color(red: 0.38, green: 0.40, blue: 0.50), Color(red: 0.10, green: 0.11, blue: 0.16)], startPoint: .topLeading, endPoint: .bottomTrailing))
+                .overlay(RoundedRectangle(cornerRadius: 7).stroke(Color.ink, lineWidth: 2.5))
+                .frame(width: 44, height: 28).position(x: 48, y: 38)
+            Circle()
+                .fill(RadialGradient(colors: [Color.goldLight, Color.gold], center: UnitPoint(x: 0.37, y: 0.33), startRadius: 1, endRadius: 15))
+                .overlay(Circle().stroke(Color.black.opacity(0.25), lineWidth: 1.5))
+                .frame(width: 30, height: 30).position(x: 200, y: 40)
+            LensView(size: 150, open: open, spin: spin).position(x: 120, y: 148)
+        }
+        .frame(width: 240, height: 240)
+        .clipShape(RoundedRectangle(cornerRadius: 54, style: .circular))
     }
 }
 
@@ -157,16 +183,9 @@ struct IntroView: View {
     var body: some View {
         ZStack {
             Color.paper
-            ZStack(alignment: .topTrailing) {
-                RoundedRectangle(cornerRadius: 54)
-                    .fill(LinearGradient(colors: [.white, Color(white: 0.93)], startPoint: .top, endPoint: .bottom))
-                    .frame(width: 240, height: 240)
-                    .shadow(color: .black.opacity(0.12), radius: 24, y: 12)
-                RoundedRectangle(cornerRadius: 6).fill(Color.ink).frame(width: 34, height: 26).padding(24)
-                LensView(size: 172, open: open, spin: spin)
-                    .frame(width: 240, height: 240)
-            }
-            .scaleEffect(zoom)
+            CameraBody(open: open, spin: spin)
+                .shadow(color: .black.opacity(0.12), radius: 24, y: 12)
+                .scaleEffect(zoom)
             Text("(Vibe) Camera")
                 .font(.system(size: 30, weight: .bold, design: .serif))
                 .foregroundStyle(Color.ink)
