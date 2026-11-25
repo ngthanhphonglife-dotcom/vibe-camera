@@ -4,7 +4,20 @@ import Photos
 
 final class EditorModel: ObservableObject {
     @Published var state = EditState() {
-        didSet { if state != oldValue { scheduleRender() } }
+        didSet {
+            guard state != oldValue else { return }
+            // Đang kéo vùng cắt: ảnh xem trước không đổi, khỏi render lại
+            if cropEditing {
+                var a = state, b = oldValue
+                a.cropX = 0; a.cropY = 0; b.cropX = 0; b.cropY = 0
+                if a == b { return }
+            }
+            scheduleRender()
+        }
+    }
+    /// Khi mở công cụ Cắt: hiện toàn bộ ảnh để kéo khung cắt.
+    @Published var cropEditing = false {
+        didSet { if cropEditing != oldValue { scheduleRender() } }
     }
     @Published var preview: UIImage?
     @Published var thumbs: [String: UIImage] = [:]
@@ -42,7 +55,13 @@ final class EditorModel: ObservableObject {
     func scheduleRender() {
         token += 1
         let tok = token
-        let st = state
+        var st = state
+        if cropEditing && st.aspect.ratio != nil {
+            st.aspect = .original
+            st.frame = .none
+            st.stampOn = false
+            st.text.text = ""
+        }
         let src = smallCI
         queue.async { [weak self] in
             let out = FilterEngine.final(source: src, state: st)

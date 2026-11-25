@@ -141,6 +141,36 @@ struct TextOverlay: Equatable {
     var x = 0.5, y = 0.5
     var colorIndex = 0
     var bold = true
+    var fontIndex = 0
+}
+
+/// Kiểu chữ có sẵn trên iOS (ký tự tiếng Việt thiếu sẽ tự lấy từ font hệ thống).
+enum TextFonts {
+    static let names = ["Hệ thống", "Có chân", "Bo tròn", "Máy chữ", "Hẹp", "Rộng", "Futura", "Didot", "Viết tay", "Thư pháp", "Typewriter", "Georgia"]
+    static func font(_ i: Int, size: CGFloat, bold: Bool) -> UIFont {
+        let w: UIFont.Weight = bold ? .bold : .regular
+        func design(_ d: UIFontDescriptor.SystemDesign) -> UIFont {
+            let base = UIFont.systemFont(ofSize: size, weight: w)
+            return base.fontDescriptor.withDesign(d).map { UIFont(descriptor: $0, size: size) } ?? base
+        }
+        func named(_ reg: String, _ b: String) -> UIFont {
+            UIFont(name: bold ? b : reg, size: size) ?? UIFont(name: reg, size: size) ?? UIFont.systemFont(ofSize: size, weight: w)
+        }
+        switch i {
+        case 1: return design(.serif)
+        case 2: return design(.rounded)
+        case 3: return design(.monospaced)
+        case 4: return UIFont.systemFont(ofSize: size, weight: w, width: .condensed)
+        case 5: return UIFont.systemFont(ofSize: size, weight: w, width: .expanded)
+        case 6: return named("Futura-Medium", "Futura-Bold")
+        case 7: return named("Didot", "Didot-Bold")
+        case 8: return named("Noteworthy-Light", "Noteworthy-Bold")
+        case 9: return named("SnellRoundhand", "SnellRoundhand-Bold")
+        case 10: return named("AmericanTypewriter", "AmericanTypewriter-Bold")
+        case 11: return named("Georgia", "Georgia-Bold")
+        default: return UIFont.systemFont(ofSize: size, weight: w)
+        }
+    }
 }
 
 struct EditState: Equatable {
@@ -158,6 +188,8 @@ struct EditState: Equatable {
     var rotation = 0
     var flipH = false
     var aspect: CropAspect = .original
+    var cropX = 0.5
+    var cropY = 0.5
     var auto = false
     var text = TextOverlay()
 }

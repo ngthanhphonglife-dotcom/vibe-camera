@@ -69,6 +69,12 @@ jobs:
           xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -cam; sleep 5
           xcrun simctl io "$DEV" screenshot shots/6_cam.png
           xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
+          xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -tool=crop -square; sleep 5
+          xcrun simctl io "$DEV" screenshot shots/9_crop.png
+          xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
+          xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -tool=text "-text=Vibe Camera"; sleep 5
+          xcrun simctl io "$DEV" screenshot shots/9_text.png
+          xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
           for pr in golden mint silver; do
             xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -tool=filter -preset=$pr; sleep 5
             xcrun simctl io "$DEV" screenshot shots/9_$pr.png

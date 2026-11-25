@@ -108,6 +108,15 @@ struct EditorView: View {
                 ProgressView().scaleEffect(1.4)
             }
         }
+        .onChange(of: tool) { _, t in model.cropEditing = (t == .crop) }
+        .onAppear {
+            model.cropEditing = (tool == .crop)
+            let args = CommandLine.arguments
+            if args.contains("-demo") {
+                if args.contains("-square") { model.state.aspect = .square; model.state.cropX = 0.2 }
+                if let t = args.first(where: { $0.hasPrefix("-text=") }) { model.state.text.text = String(t.dropFirst(6)); model.state.text.fontIndex = 9 }
+            }
+        }
         .sheet(item: $exported) { item in
             ExportSheet(item: item)
         }
@@ -151,6 +160,11 @@ struct EditorView: View {
             if let img = model.showOriginal ? model.originalPreview : model.preview {
                 Image(uiImage: img)
                     .resizable().scaledToFit()
+                    .overlay {
+                        if model.cropEditing, !model.showOriginal, let r = model.state.aspect.ratio {
+                            CropOverlay(model: model, ratio: r)
+                        }
+                    }
                     .clipShape(RoundedRectangle(cornerRadius: 4))
                     .shadow(color: .black.opacity(0.15), radius: 12, y: 4)
                     .padding(14)
@@ -406,9 +420,14 @@ struct CropPanel: View {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack {
                     ForEach(CropAspect.allCases) { a in
-                        Chip(title: a.title.uppercased(), on: model.state.aspect == a) { model.state.aspect = a; model.commit() }
+                        Chip(title: a.title.uppercased(), on: model.state.aspect == a) {
+                            model.state.aspect = a; model.state.cropX = 0.5; model.state.cropY = 0.5; model.commit()
+                        }
                     }
                 }
+            }
+            if model.state.aspect.ratio != nil {
+                Text(tr("Kéo khung trên ảnh để chọn vùng cắt")).font(.system(size: 12)).foregroundStyle(.secondary)
             }
             Text(tr("XOAY & LẬT")).font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
             HStack(spacing: 10) {
@@ -439,6 +458,27 @@ struct TextPanel: View {
             TextField(tr("Nhập chữ lên ảnh"), text: $model.state.text.text)
                 .textFieldStyle(.roundedBorder)
                 .onSubmit { model.commit() }
+            Text(tr("KIỂU CHỮ")).font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    ForEach(Array(TextFonts.names.enumerated()), id: \.offset) { i, n in
+                        let on = model.state.text.fontIndex == i
+                        Button {
+                            model.state.text.fontIndex = i; model.commit(); Haptics.tap(.light)
+                        } label: {
+                            VStack(spacing: 2) {
+                                Text("Aa").font(Font(TextFonts.font(i, size: 22, bold: model.state.text.bold)))
+                                Text(tr(n)).font(.system(size: 9, weight: .semibold)).lineLimit(1)
+                            }
+                            .frame(width: 66, height: 58)
+                            .background(on ? Color.gold.opacity(0.18) : Color(white: 0.95), in: RoundedRectangle(cornerRadius: 12))
+                            .overlay(RoundedRectangle(cornerRadius: 12).stroke(on ? Color.gold : .clear, lineWidth: 2))
+                            .foregroundStyle(Color.ink)
+                        }
+                        .buttonStyle(.plain)
+                    }
+                }
+            }
             HStack {
                 ForEach(Array(["Trắng", "Đen", "Vàng"].enumerated()), id: \.offset) { i, n in
                     Chip(title: n.uppercased(), on: model.state.text.colorIndex == i) { model.state.text.colorIndex = i; model.commit() }
@@ -496,5 +536,54 @@ struct ExportSheet: View {
         .padding(.horizontal, 20)
         .presentationDetents([.large])
         .sheet(isPresented: $sharing) { ShareSheet(items: [item.image]) }
+    }
+}
+
+
+/// Khung cắt kéo được: phần ngoài khung làm tối, có lưới 3x3.
+struct CropOverlay: View {
+    @ObservedObject var model: EditorModel
+    let ratio: Double
+    @State private var start: (Double, Double)? = nil
+
+    var body: some View {
+        GeometryReader { g in
+            let W = g.size.width, H = g.size.height
+            let fitW = W / H > ratio
+            let cw = fitW ? H * ratio : W
+            let ch = fitW ? H : W / ratio
+            let x = (W - cw) * model.state.cropX
+            let y = (H - ch) * model.state.cropY
+            ZStack(alignment: .topLeading) {
+                Path { p in
+                    p.addRect(CGRect(x: 0, y: 0, width: W, height: H))
+                    p.addRect(CGRect(x: x, y: y, width: cw, height: ch))
+                }
+                .fill(Color.black.opacity(0.55), style: FillStyle(eoFill: true))
+                Path { p in
+                    for k in 1...2 {
+                        let fx = x + cw * Double(k) / 3, fy = y + ch * Double(k) / 3
+                        p.move(to: CGPoint(x: fx, y: y)); p.addLine(to: CGPoint(x: fx, y: y + ch))
+                        p.move(to: CGPoint(x: x, y: fy)); p.addLine(to: CGPoint(x: x + cw, y: fy))
+                    }
+                }
+                .stroke(Color.white.opacity(0.5), lineWidth: 0.5)
+                Rectangle().stroke(Color.white, lineWidth: 2)
+                    .frame(width: cw, height: ch).offset(x: x, y: y)
+            }
+            .contentShape(Rectangle())
+            .gesture(
+                DragGesture(minimumDistance: 0)
+                    .onChanged { v in
+                        if start == nil { start = (model.state.cropX, model.state.cropY) }
+                        guard let s = start else { return }
+                        let dx = W - cw > 1 ? v.translation.width / (W - cw) : 0
+                        let dy = H - ch > 1 ? v.translation.height / (H - ch) : 0
+                        model.state.cropX = min(1, max(0, s.0 + dx))
+                        model.state.cropY = min(1, max(0, s.1 + dy))
+                    }
+                    .onEnded { _ in start = nil; model.commit() }
+            )
+        }
     }
 }

@@ -226,7 +226,8 @@ enum FilterEngine {
             let w = img.extent.width, h = img.extent.height
             var cw = w, ch = h
             if w / h > ratio { cw = h * ratio } else { ch = w / ratio }
-            let rect = CGRect(x: ((w - cw) / 2).rounded(), y: ((h - ch) / 2).rounded(), width: cw.rounded(), height: ch.rounded())
+            let cx = min(1, max(0, s.cropX)), cy = min(1, max(0, s.cropY))
+            let rect = CGRect(x: ((w - cw) * cx).rounded(), y: ((h - ch) * (1 - cy)).rounded(), width: cw.rounded(), height: ch.rounded())
             img = normalize(img.cropped(to: rect))
         }
         return img
@@ -362,7 +363,7 @@ enum Decorator {
     static let textColors: [UIColor] = [.white, .black, UIColor(red: 0.95, green: 0.78, blue: 0.3, alpha: 1)]
 
     static func drawText(_ t: TextOverlay, size: CGSize, u: CGFloat) {
-        let font = UIFont.systemFont(ofSize: CGFloat(t.size) * u, weight: t.bold ? .bold : .regular)
+        let font = TextFonts.font(t.fontIndex, size: CGFloat(t.size) * u, bold: t.bold)
         let shadow = NSShadow()
         shadow.shadowColor = UIColor.black.withAlphaComponent(0.5)
         shadow.shadowBlurRadius = u * 0.008

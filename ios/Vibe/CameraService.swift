@@ -310,6 +310,7 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
             }
             self.session.commitConfiguration()
             self.updateConnection()
+            self.sessionQueue.asyncAfter(deadline: .now() + 0.3) { self.updateConnection() }
             DispatchQueue.main.async {
                 self.position = target
                 if target == .front { self.flashOn = false }
@@ -331,8 +332,12 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
         guard error == nil, let data = photo.fileDataRepresentation(), let img = UIImage(data: data) else { return }
         let front = frontCamera
-        let prepared = img.prepared(maxSide: AppSettings.shared.maxSide)
-        _ = front
+        var prepared = img.prepared(maxSide: AppSettings.shared.maxSide)
+        // Dự phòng: nếu ảnh vẫn nằm ngang (kết nối chưa xoay kịp), tự dựng đứng
+        if prepared.size.width > prepared.size.height, let cg = prepared.cgImage {
+            let o: UIImage.Orientation = front ? (AppSettings.shared.mirrorFront ? .leftMirrored : .right) : .right
+            prepared = UIImage(cgImage: cg, scale: 1, orientation: o).prepared(maxSide: AppSettings.shared.maxSide)
+        }
         DispatchQueue.main.async {
             self.photoHandler?(prepared)
             self.photoHandler = nil
@@ -363,7 +368,15 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
         if busy { return }
         guard let pb = CMSampleBufferGetImageBuffer(sampleBuffer) else { return }
         busy = true
+        // Đảm bảo khung xem trước luôn dựng đứng (camera trước/sau)
+        if connection.isVideoRotationAngleSupported(90), connection.videoRotationAngle != 90 {
+            connection.videoRotationAngle = 90
+        }
         var ci = CIImage(cvPixelBuffer: pb)
+        if ci.extent.width > ci.extent.height {
+            ci = ci.oriented(frontCamera ? .leftMirrored : .right)
+            ci = ci.transformed(by: CGAffineTransform(translationX: -ci.extent.minX, y: -ci.extent.minY))
+        }
         let m = max(ci.extent.width, ci.extent.height)
         if m > 1000 {
             let k = 1000 / m
