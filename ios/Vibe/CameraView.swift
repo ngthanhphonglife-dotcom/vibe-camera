@@ -2,6 +2,47 @@ import SwiftUI
 import PhotosUI
 
 struct GridLines: View {
+    var body: some View {
+        GeometryReader { g in
+            Path { p in
+                for i in 1..<3 {
+                    let x = g.size.width * CGFloat(i) / 3
+                    let y = g.size.height * CGFloat(i) / 3
+                    p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: g.size.height))
+                    p.move(to: CGPoint(x: 0, y: y)); p.addLine(to: CGPoint(x: g.size.width, y: y))
+                }
+            }
+            .stroke(Color.white.opacity(0.5), lineWidth: 1)
+        }
+        .allowsHitTesting(false)
+    }
+}
+
+struct CameraView: View {
+    @ObservedObject private var loc = Loc.shared
+    @StateObject private var cam = CameraService()
+    let onCapture: (UIImage, String, Bool) -> Void
+    let onClose: () -> Void
+
+    @State private var presetID = "none"
+    @State private var grid = false
+    @State private var timer = 0
+    @State private var stamp = false
+    @State private var countdown = 0
+    @State private var shooting = false
+    @State private var iris: CGFloat = 0
+    @State private var proTab: ProTab? = nil
+    @State private var ratio: CamRatio = .r34
+    @State private var showHist = false
+    @State private var focusPoint: CGPoint? = nil
+    @State private var focusTick = 0
+
+    @State private var pickItem: PhotosPickerItem?
+    @State private var zebra = false
+    @State private var peaking = false
+
+    enum ProTab { case ev, focus, wb, shutter, iso }
+
     static var lastShot: UIImage?
 
     var body: some View {
