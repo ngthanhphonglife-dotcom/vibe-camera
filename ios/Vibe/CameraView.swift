@@ -1,58 +1,22 @@
 import SwiftUI
+import PhotosUI
 
 struct GridLines: View {
-    var body: some View {
-        GeometryReader { g in
-            Path { p in
-                for i in 1..<3 {
-                    let x = g.size.width * CGFloat(i) / 3
-                    let y = g.size.height * CGFloat(i) / 3
-                    p.move(to: CGPoint(x: x, y: 0)); p.addLine(to: CGPoint(x: x, y: g.size.height))
-                    p.move(to: CGPoint(x: 0, y: y)); p.addLine(to: CGPoint(x: g.size.width, y: y))
-                }
-            }
-            .stroke(Color.white.opacity(0.5), lineWidth: 1)
-        }
-        .allowsHitTesting(false)
-    }
-}
-
-struct CameraView: View {
-    @ObservedObject private var loc = Loc.shared
-    @StateObject private var cam = CameraService()
-    let onCapture: (UIImage, String, Bool) -> Void
-    let onClose: () -> Void
-
-    @State private var presetID = "none"
-    @State private var grid = false
-    @State private var timer = 0
-    @State private var stamp = false
-    @State private var countdown = 0
-    @State private var shooting = false
-    @State private var iris: CGFloat = 0
-    @State private var proTab: ProTab? = nil
-    @State private var ratio: CamRatio = .r34
-    @State private var showHist = false
-    @State private var focusPoint: CGPoint? = nil
-    @State private var focusTick = 0
-
-    @State private var zebra = false
-    @State private var peaking = false
-
-    enum ProTab { case ev, focus, wb, shutter, iso }
+    static var lastShot: UIImage?
 
     var body: some View {
         ZStack {
-            Color.black.ignoresSafeArea()
-            VStack(spacing: 0) {
-                topBar
-                preview
+            LinearGradient(colors: [Color(white: 0.96), Color(white: 0.88)], startPoint: .top, endPoint: .bottom)
+                .ignoresSafeArea()
+            VStack(spacing: 10) {
+                topPlate
+                viewfinder
+                styleRibbon
                 proBar
-                filterRow
-                shutter
+                bottomDeck
             }
         }
-        .preferredColorScheme(.dark)
+        .preferredColorScheme(.light)
         .onAppear {
             cam.start()
             Haptics.tap(.light)
@@ -61,6 +25,108 @@ struct CameraView: View {
         }
         .onDisappear { cam.stop() }
         .onChange(of: presetID) { _, v in cam.livePreset = v }
+        .onChange(of: pickItem) { _, item in
+            guard let item = item else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self), let img = UIImage(data: data) {
+                    onCapture(img.prepared(maxSide: 4096), presetID, stamp)
+                }
+                pickItem = nil
+            }
+        }
+    }
+
+    // MARK: Thân máy
+
+    private var topPlate: some View {
+        HStack(spacing: 10) {
+            MetalButton(icon: "xmark", size: 40) { onClose() }
+            MetalButton(icon: "grid", active: grid, size: 40) { grid.toggle() }
+            MetalButton(icon: timer == 0 ? "timer" : (timer == 3 ? "3.circle" : "10.circle"), active: timer > 0, size: 40) {
+                timer = timer == 0 ? 3 : (timer == 3 ? 10 : 0)
+            }
+            MetalButton(icon: "calendar", active: stamp, size: 40) { stamp.toggle() }
+            Spacer(minLength: 4)
+            MetalButton(icon: "arrow.triangle.2.circlepath", size: 40) { cam.flip() }
+            SlideToggle(on: Binding(get: { cam.flashOn }, set: { cam.flashOn = $0 }))
+            ModeCoin(manual: Binding(get: { cam.manual }, set: { v in
+                cam.setManual(v)
+                proTab = v ? .iso : nil
+            }))
+        }
+        .padding(.horizontal, 14).padding(.vertical, 10)
+        .background(Metal.plate, in: RoundedRectangle(cornerRadius: 22))
+        .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color.black.opacity(0.08), lineWidth: 1))
+        .padding(.horizontal, 10).padding(.top, 6)
+    }
+
+    private var viewfinder: some View {
+        preview
+            .background(Color.black)
+            .clipShape(RoundedRectangle(cornerRadius: 18))
+            .overlay(RoundedRectangle(cornerRadius: 18).stroke(Color.black.opacity(0.35), lineWidth: 3))
+            .shadow(color: .black.opacity(0.18), radius: 6, y: 3)
+            .padding(.horizontal, 14)
+    }
+
+    private var styleRibbon: some View {
+        let list = Presets.available
+        return LabelDrum(labels: list.map { tr($0.name).uppercased() },
+                         index: Binding(get: { list.firstIndex(where: { $0.id == presetID }) ?? 0 },
+                                        set: { presetID = list[max(0, min(list.count - 1, $0))].id }),
+                         vertical: false, spacing: 0.34, step: 30, fontSize: 13)
+            .frame(height: 40)
+            .padding(.horizontal, 14)
+    }
+
+    private var bottomDeck: some View {
+        HStack(alignment: .center, spacing: 0) {
+            VStack(spacing: 10) {
+                if cam.lensOptions.count > 1 {
+                    LabelDrum(labels: cam.lensOptions.map { lensLabel($0, on: false) },
+                              index: Binding(get: { cam.lensOptions.firstIndex(where: { abs($0 - cam.zoom) < 0.01 }) ?? 0 },
+                                             set: { cam.setZoom(cam.lensOptions[max(0, min(cam.lensOptions.count - 1, $0))]) }),
+                              vertical: true, spacing: 0.62, step: 26, fontSize: 20)
+                        .frame(width: 62, height: 70)
+                } else {
+                    Cavity(radius: 12).frame(width: 62, height: 70)
+                        .overlay(Text("1").font(.system(size: 20, weight: .heavy, design: .monospaced)).foregroundStyle(Color.ink))
+                }
+                PhotosPicker(selection: $pickItem, matching: .images) {
+                    ZStack {
+                        Circle().fill(Metal.face).shadow(color: .black.opacity(0.18), radius: 3, y: 2)
+                        if let last = CameraView.lastShot {
+                            Image(uiImage: last).resizable().scaledToFill()
+                                .frame(width: 48, height: 48).clipShape(Circle())
+                        } else {
+                            Image(systemName: "photo.on.rectangle").font(.system(size: 17, weight: .semibold)).foregroundStyle(Color.ink)
+                        }
+                    }
+                    .frame(width: 54, height: 54)
+                }
+                .buttonStyle(TactileStyle(scale: 0.9))
+            }
+            .frame(maxWidth: .infinity)
+
+            Button { shoot() } label: { Color.clear.frame(width: 1, height: 1) }
+                .buttonStyle(ShutterStyle())
+                .disabled(shooting)
+                .frame(maxWidth: .infinity)
+
+            VStack(spacing: 6) {
+                Text(cam.manual ? shutterLabel(cam.shutter) : String(format: "%+.1f", cam.ev))
+                    .font(.system(size: 12, weight: .bold, design: .monospaced))
+                    .foregroundStyle(Color.gold)
+                let t: ProTab = cam.manual ? .shutter : .ev
+                KnurlWheel(count: values(t).count, index: dialBinding(t), vertical: true, step: 14)
+                    .frame(width: 58, height: 120)
+                Text(cam.manual ? tr("Màn trập") : "EV")
+                    .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(.secondary)
+            }
+            .frame(maxWidth: .infinity)
+        }
+        .padding(.horizontal, 10).padding(.top, 2).padding(.bottom, 20)
     }
 
     private var topBar: some View {
@@ -279,32 +345,26 @@ struct CameraView: View {
                 HStack(spacing: 10) {
                     Text(readout(t))
                         .font(.system(size: 12, weight: .bold, design: .monospaced))
-                        .foregroundStyle(Color.goldLight)
+                        .foregroundStyle(Color.gold)
                         .frame(width: 78, alignment: .leading)
                         .lineLimit(1).minimumScaleFactor(0.7)
                     Dial(count: values(t).count, index: dialBinding(t), major: t == .wb ? 10 : (t == .focus ? 10 : 3))
                     Button { resetTab(t) } label: {
                         Text("A").font(.system(size: 13, weight: .heavy, design: .rounded))
                             .frame(width: 30, height: 30)
-                            .background(Color.white.opacity(0.13), in: Circle())
-                            .foregroundStyle(.white)
+                            .background(Metal.face, in: Circle())
+                            .foregroundStyle(Color.ink)
                     }
                     .buttonStyle(TactileStyle())
                 }
                 .frame(height: 36)
+                .padding(.horizontal, 14)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 8) {
-                    camChip(cam.manual ? "M" : "A", icon: "camera.aperture", on: cam.manual) {
-                        cam.setManual(!cam.manual)
-                        proTab = cam.manual ? .shutter : nil
-                    }
                     if cam.manual {
-                        camChip(shutterLabel(cam.shutter), icon: "timer", on: proTab == .shutter) { toggle(.shutter) }
                         camChip("ISO \(Int(cam.iso.rounded()))", on: proTab == .iso) { toggle(.iso) }
-                    } else {
-                        camChip(cam.ev == 0 ? "EV" : String(format: "%+.1f", cam.ev), icon: "plusminus", on: proTab == .ev) { toggle(.ev) }
                     }
                     camChip(cam.kelvin.map { "\(Int($0))K" } ?? "WB", icon: "thermometer.medium", on: proTab == .wb) { toggle(.wb) }
                     camChip(tr("Lấy nét"), icon: "scope", on: proTab == .focus) { toggle(.focus) }
@@ -322,7 +382,6 @@ struct CameraView: View {
                 .padding(.horizontal, 12)
             }
         }
-        .padding(.top, 8)
         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: proTab)
     }
 
@@ -338,8 +397,9 @@ struct CameraView: View {
             }
             .font(.system(size: 10, weight: .semibold, design: .monospaced))
             .padding(.horizontal, 9).frame(height: 30)
-            .background(on ? Color.gold : Color.white.opacity(0.13), in: Capsule())
-            .foregroundStyle(on ? Color.black : Color.white)
+            .background(on ? AnyShapeStyle(Color.gold) : AnyShapeStyle(Metal.face), in: Capsule())
+            .overlay(Capsule().stroke(Color.black.opacity(0.08), lineWidth: 1))
+            .foregroundStyle(on ? Color.black : Color.ink)
             .fixedSize()
         }
         .buttonStyle(TactileStyle())
@@ -393,7 +453,9 @@ struct CameraView: View {
             withAnimation(.easeOut(duration: 0.25)) { iris = 1 }
             cam.capture { img in
                 shooting = false
-                onCapture(ratio.crop(img), presetID, stamp)
+                let out = ratio.crop(img)
+                CameraView.lastShot = out
+                onCapture(out, presetID, stamp)
             }
         }
     }
@@ -498,15 +560,15 @@ struct Dial: View {
                 var p = Path()
                 p.move(to: CGPoint(x: x, y: (size.height - h) / 2))
                 p.addLine(to: CGPoint(x: x, y: (size.height + h) / 2))
-                ctx.stroke(p, with: .color(.white.opacity(Double(fade))), lineWidth: isMajor ? 1.8 : 1)
+                ctx.stroke(p, with: .color(Color.ink.opacity(Double(fade))), lineWidth: isMajor ? 1.8 : 1)
             }
             var c = Path()
             c.move(to: CGPoint(x: mid, y: 2))
             c.addLine(to: CGPoint(x: mid, y: size.height - 2))
-            ctx.stroke(c, with: .color(Color.goldLight), lineWidth: 2.5)
+            ctx.stroke(c, with: .color(Color.gold), lineWidth: 2.5)
         }
         .frame(height: 34)
-        .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
+        .background(Cavity(radius: 8))
         .contentShape(Rectangle())
         .gesture(
             DragGesture(minimumDistance: 0)

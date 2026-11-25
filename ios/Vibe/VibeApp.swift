@@ -74,7 +74,7 @@ struct HomeView: View {
                 }
                 .buttonStyle(TactileStyle(scale: 0.97))
                 Spacer()
-                Text(tr("Phiên bản 2.4"))
+                Text(tr("Phiên bản 2.5"))
                     .font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
             }
@@ -105,7 +105,7 @@ struct HomeView: View {
                 let preset = args.first(where: { $0.hasPrefix("-preset=") })?.dropFirst(8) ?? "none"
                 if args.contains("-en") { Loc.shared.lang = "en" }
                 let sess = EditorSession(image: DemoSupport.sampleImage(), presetID: String(preset), stamp: args.contains("-stamp"))
-                route = args.contains("-pick") ? .pick(sess) : .editor(sess)
+                route = args.contains("-cam") ? .camera : (args.contains("-pick") ? .pick(sess) : .editor(sess))
             }
         }
         .onChange(of: pickerItem) { _, item in
