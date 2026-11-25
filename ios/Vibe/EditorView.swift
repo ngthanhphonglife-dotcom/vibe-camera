@@ -211,12 +211,15 @@ struct FilterPanel: View {
     @ObservedObject var model: EditorModel
     @State private var importing = false
     @State private var importError = false
+    @State private var showPlus = false
+    @ObservedObject private var plus = PlusStore.shared
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
                     ForEach(Array(Presets.available.enumerated()), id: \.element.id) { idx, p in
                         Button {
+                            if Presets.isLocked(p.id) { showPlus = true; return }
                             model.state.presetID = p.id
                             model.commit()
                         } label: {
@@ -227,6 +230,13 @@ struct FilterPanel: View {
                                             .frame(width: 74, height: 74).clipped()
                                     } else {
                                         Color(white: 0.9).frame(width: 74, height: 74)
+                                    }
+                                    if Presets.isLocked(p.id) {
+                                        Image(systemName: "lock.fill").font(.system(size: 9, weight: .bold))
+                                            .frame(width: 18, height: 18).background(Color.gold, in: Circle())
+                                            .foregroundStyle(Color.black)
+                                            .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .bottomTrailing)
+                                            .padding(4)
                                     }
                                     Text(String(format: "%02d", idx))
                                         .font(.system(size: 9, weight: .bold, design: .monospaced))
@@ -279,6 +289,7 @@ struct FilterPanel: View {
                 }
             }
             .alert(tr("File không phải LUT .cube hợp lệ"), isPresented: $importError) { Button("OK") {} }
+            .sheet(isPresented: $showPlus) { PlusView() }
             ParamSlider(title: "Cường độ", value: Binding(get: { model.state.presetAmount * 100 }, set: { model.state.presetAmount = $0 / 100 }), range: 0...100, onCommit: { model.commit() })
         }
     }

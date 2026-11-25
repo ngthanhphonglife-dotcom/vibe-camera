@@ -49,6 +49,7 @@ struct HomeView: View {
     @ObservedObject private var loc = Loc.shared
     @State private var route: Route?
     @State private var settingsOpen = false
+    @State private var plusOpen = false
     @State private var pickerItem: PhotosPickerItem?
 
     var body: some View {
@@ -83,13 +84,14 @@ struct HomeView: View {
                 }
                 .buttonStyle(TactileStyle(scale: 0.97))
                 Spacer()
-                Text(tr("Phiên bản 2.6"))
+                Text(tr("Phiên bản 2.7"))
                     .font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
             }
             .padding(.horizontal, 20)
         }
         .sheet(isPresented: $settingsOpen) { SettingsView() }
+        .sheet(isPresented: $plusOpen) { PlusView() }
         .fullScreenCover(item: $route) { r in
             switch r {
             case .camera:
@@ -117,6 +119,7 @@ struct HomeView: View {
                 if args.contains("-en") { Loc.shared.lang = "en" }
                 if args.contains("-vi") { Loc.shared.lang = "vi" }
                 if args.contains("-settings") { settingsOpen = true; return }
+                if args.contains("-plus") { plusOpen = true; return }
                 let sess = EditorSession(image: DemoSupport.sampleImage(), presetID: String(preset), stamp: args.contains("-stamp"))
                 route = args.contains("-cam") ? .camera : (args.contains("-pick") ? .pick(sess) : .editor(sess))
             }

@@ -65,6 +65,10 @@ enum Presets {
         Preset(id: "dream", name: "Mơ màng", d: A(["brightness": 8, "exposure": 8, "fade": 22, "saturation": -6, "glow": 60, "contrast": -8])),
         Preset(id: "hdr", name: "HDR", d: A(["clarity": 60, "saturation": 18, "contrast": 14, "shadows": 30, "highlights": -24]))
     ]
+    /// Bộ lọc dành cho Vibe PLUS (bản miễn phí giữ 11 bộ lọc còn lại).
+    static let plusIDs: Set<String> = ["sepia", "cine", "drama", "f800", "slide", "neon", "cross", "noir", "dispo", "dream", "hdr"]
+    static func isLocked(_ id: String) -> Bool { plusIDs.contains(id) && !PlusStore.isPlusCached }
+
     /// Bộ lọc có sẵn + bộ màu LUT người dùng nhập.
     static var available: [Preset] {
         let hidden = AppSettings.shared.hiddenPresets

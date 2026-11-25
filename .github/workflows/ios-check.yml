@@ -63,6 +63,12 @@ jobs:
           xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -settings -vi; sleep 5
           xcrun simctl io "$DEV" screenshot shots/7_settings.png
           xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
+          xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -plus -en; sleep 5
+          xcrun simctl io "$DEV" screenshot shots/8_plus.png
+          xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
+          xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -cam; sleep 5
+          xcrun simctl io "$DEV" screenshot shots/6_cam.png
+          xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
           xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -intro; sleep 0.1
           xcrun simctl io "$DEV" screenshot shots/5_intro.png
       - uses: actions/upload-artifact@v4

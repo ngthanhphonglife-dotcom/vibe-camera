@@ -10,6 +10,8 @@ struct SettingsView: View {
     @ObservedObject private var stats = AppStats.shared
     @ObservedObject private var luts = LUTStore.shared
     @State private var page: Page?
+    @State private var showPlus = false
+    @ObservedObject private var plus = PlusStore.shared
 
     enum Page: String, Identifiable { case styles, capture, controls, guide, privacy, achievements; var id: String { rawValue } }
 
@@ -17,7 +19,7 @@ struct SettingsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    plusCard
+                    Button { showPlus = true } label: { plusCard }.buttonStyle(TactileStyle(scale: 0.98))
                     bigRow(icon: "camera.filters", tint: .gold, title: L("Bộ lọc", "Styles"), sub: L("Ẩn/hiện bộ lọc và LUT của bạn", "Show or hide styles and your LUTs")) { page = .styles }
                     bigRow(icon: "photo.badge.checkmark", tint: .ink, title: L("Chụp", "Capture"), sub: L("Định dạng, độ phân giải, camera trước", "Format, resolution, front camera")) { page = .capture }
                     bigRow(icon: "switch.2", tint: .gold, title: L("Điều khiển", "Controls"), sub: L("Rung, lưới, biểu đồ, chọn máy ảnh", "Haptics, grid, histogram, camera picker")) { page = .controls }
@@ -101,6 +103,7 @@ struct SettingsView: View {
         }
         .tint(Color.gold)
         .preferredColorScheme(.light)
+        .sheet(isPresented: $showPlus) { PlusView() }
     }
 
     // MARK: Thành phần
@@ -124,9 +127,10 @@ struct SettingsView: View {
             .padding(18)
             .background(LinearGradient(colors: [Color.goldLight.opacity(0.9), Color.white], startPoint: .topLeading, endPoint: .bottomTrailing))
             HStack {
-                Text(L("Gói tháng · năm · trọn đời", "Monthly · yearly · lifetime")).font(.system(size: 14))
+                Text(plus.isPlus ? L("Bạn đang là thành viên PLUS", "You're a PLUS member") : L("Gói tháng · năm · trọn đời", "Monthly · yearly · lifetime")).font(.system(size: 14))
                 Spacer()
-                Text(L("SẮP RA MẮT", "COMING SOON")).font(.system(size: 10, weight: .bold, design: .monospaced)).foregroundStyle(Color.gold)
+                Text(plus.isPlus ? L("QUẢN LÝ", "MANAGE") : L("XEM GÓI", "SEE PLANS")).font(.system(size: 10, weight: .bold, design: .monospaced)).foregroundStyle(Color.gold)
+                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.gold)
             }
             .padding(.horizontal, 18).padding(.vertical, 12)
             .background(Color.white)

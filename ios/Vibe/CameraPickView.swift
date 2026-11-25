@@ -21,19 +21,41 @@ struct VirtualCamera: Identifiable, Equatable {
         s.stampOn = forceStamp || userStamp
     }
 
+    /// Mỗi máy ảnh là một "màu phim" riêng (chọn trước khi chụp, giống máy ảnh phim thật).
     static let all: [VirtualCamera] = [
+        VirtualCamera(id: "clean", name: "Gốc", code: "DIGITAL", presetID: "none"),
         VirtualCamera(id: "c200", name: "Vibe 200", code: "ISO 200", presetID: "f200"),
+        VirtualCamera(id: "roll", name: "Cuộn phim", code: "35MM", presetID: "film", frame: .film),
+        VirtualCamera(id: "instant", name: "Lấy ngay", code: "INSTANT", presetID: "polar", frame: .polaroid),
+        VirtualCamera(id: "vivid", name: "Rực rỡ", code: "VIVID 100", presetID: "vivid"),
+        VirtualCamera(id: "sunny", name: "Tươi sáng", code: "SUNNY", presetID: "bright"),
+        VirtualCamera(id: "leak", name: "Rò sáng", code: "LEAK", presetID: "warm", leak: 70, leakStyle: 3),
+        VirtualCamera(id: "cool", name: "Lạnh", code: "COOL 160", presetID: "cool"),
+        VirtualCamera(id: "y78", name: "Cổ điển", code: "1978", presetID: "vintage", forceStamp: true),
+        VirtualCamera(id: "mono", name: "Đen trắng", code: "MONO 100", presetID: "bw"),
+        VirtualCamera(id: "faded", name: "Phai nhẹ", code: "FADED", presetID: "fade"),
         VirtualCamera(id: "c800", name: "Vibe 800", code: "ISO 800", presetID: "f800"),
         VirtualCamera(id: "dispo", name: "Dùng 1 lần", code: "FLASH · 27", presetID: "dispo", forceStamp: true),
-        VirtualCamera(id: "instant", name: "Lấy ngay", code: "INSTANT", presetID: "polar", frame: .polaroid),
-        VirtualCamera(id: "roll", name: "Cuộn phim", code: "35MM", presetID: "film", frame: .film),
         VirtualCamera(id: "slide", name: "Phim dương", code: "E-6", presetID: "slide"),
         VirtualCamera(id: "cine", name: "Điện ảnh", code: "24 FPS", presetID: "cine"),
-        VirtualCamera(id: "noir", name: "Đen trắng", code: "ISO 400 B&W", presetID: "noir"),
-        VirtualCamera(id: "leak", name: "Rò sáng", code: "LEAK", presetID: "warm", leak: 70, leakStyle: 3),
+        VirtualCamera(id: "noir", name: "Noir", code: "ISO 3200", presetID: "noir"),
+        VirtualCamera(id: "sepia", name: "Nâu cổ", code: "SEPIA", presetID: "sepia"),
+        VirtualCamera(id: "drama", name: "Kịch tính", code: "DRAMA", presetID: "drama"),
+        VirtualCamera(id: "neon", name: "Đèn đêm", code: "NEON", presetID: "neon"),
+        VirtualCamera(id: "xpro", name: "Xử lý chéo", code: "X-PRO", presetID: "cross"),
         VirtualCamera(id: "dream", name: "Mơ màng", code: "SOFT", presetID: "dream"),
-        VirtualCamera(id: "clean", name: "Gốc", code: "DIGITAL", presetID: "none"),
+        VirtualCamera(id: "hdr", name: "HDR", code: "HDR", presetID: "hdr"),
     ]
+
+    /// Bỏ các máy có bộ lọc đã ẩn trong Cài đặt; thêm LUT người dùng như một máy riêng.
+    static var available: [VirtualCamera] {
+        let hidden = AppSettings.shared.hiddenPresets
+        return all.filter { $0.presetID == "none" || !hidden.contains($0.presetID) }
+            + LUTStore.shared.names.filter { !hidden.contains("lut:" + $0) }
+                .map { VirtualCamera(id: "lut:" + $0, name: $0, code: "LUT", presetID: "lut:" + $0) }
+    }
+
+    var locked: Bool { Presets.isLocked(presetID) }
 }
 
 struct CameraPickView: View {
@@ -50,13 +72,15 @@ struct CameraPickView: View {
     @State private var exported: ExportItem?
     @State private var exporting = false
     @State private var developed = false
+    @State private var showPlus = false
+    @ObservedObject private var plus = PlusStore.shared
 
     init(image: UIImage, presetID: String, stamp: Bool, onRetake: @escaping () -> Void, onEdit: @escaping (EditorModel) -> Void) {
         self.image = image
         self.userStamp = stamp
         self.onRetake = onRetake
         self.onEdit = onEdit
-        var list = VirtualCamera.all
+        var list = VirtualCamera.available
         var first = list[0].id
         if let match = list.first(where: { $0.presetID == presetID }) {
             first = match.id
@@ -157,6 +181,7 @@ struct CameraPickView: View {
             }
         }
         .sheet(item: $exported) { ExportSheet(item: $0) }
+        .sheet(isPresented: $showPlus) { PlusView() }
         .onAppear {
             buildThumbs()
             withAnimation(.easeOut(duration: 1.1).delay(0.1)) { developed = true }
@@ -170,6 +195,7 @@ struct CameraPickView: View {
     private func cameraCard(_ c: VirtualCamera) -> some View {
         let on = c.id == selected
         return Button {
+            if c.locked { showPlus = true; return }
             selected = c.id
             var s = model.state
             c.apply(to: &s, userStamp: userStamp)
@@ -186,6 +212,11 @@ struct CameraPickView: View {
                         .overlay(RoundedRectangle(cornerRadius: 16).stroke(on ? Color.gold : Color.black.opacity(0.08), lineWidth: on ? 2.5 : 1))
                         .shadow(color: .black.opacity(0.08), radius: 4, y: 2)
                     RoundedRectangle(cornerRadius: 3).fill(Color.ink).frame(width: 14, height: 10).padding(10)
+                    if c.locked {
+                        Image(systemName: "lock.fill").font(.system(size: 10, weight: .bold))
+                            .frame(width: 20, height: 20).background(Color.gold, in: Circle())
+                            .foregroundStyle(Color.black).offset(x: 6, y: -6)
+                    }
                     ZStack {
                         Circle().fill(Color.ink).frame(width: 62, height: 62)
                         Circle().stroke(Color(white: 0.3), style: StrokeStyle(lineWidth: 3, dash: [2, 2]))
