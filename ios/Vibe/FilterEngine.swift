@@ -313,9 +313,8 @@ enum FilterEngine {
             }
         }
         if e.a.grain > 0.5 {
-            let k = min(1, e.a.grain / 100 * 0.22)
-            if let raw = CIFilter(name: "CIRandomGenerator")?.outputImage,
-               case let noise = raw.applyingGaussianBlur(sigma: 0.6).cropped(to: ext) {
+            let k = min(1, e.a.grain / 100 * 0.28)
+            if let noise = CIFilter(name: "CIRandomGenerator")?.outputImage?.cropped(to: ext) {
                 let gray = noise.applyingFilter("CIColorMatrix", parameters: [
                     "inputRVector": CIVector(x: k, y: 0, z: 0, w: 0),
                     "inputGVector": CIVector(x: k, y: 0, z: 0, w: 0),
