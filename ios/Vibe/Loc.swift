@@ -30,7 +30,7 @@ private let en: [String: String] = [
     "chọn từ thư viện": "Choose from library",
     "chỉnh sửa ảnh có sẵn": "Edit an existing photo",
     "chụp · chỉnh · phim": "SHOOT · EDIT · FILM",
-    "phiên bản 2.2": "Version 2.2",
+    "phiên bản 2.3": "Version 2.3",
     "hẹn giờ": "Timer",
     "tem ngày": "Date stamp",
     "bật tem ngày": "Date stamp on",

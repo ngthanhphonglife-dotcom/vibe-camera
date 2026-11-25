@@ -142,10 +142,12 @@ struct LensView: View {
 
 // MARK: - Màn mở app
 
+/// Mở đầu giống hệt màn khởi động (LaunchLogo) và icon app: cùng thân máy, cùng ống kính, cùng độ mở lá khẩu.
+/// Hình được vẽ bằng tools/draw_icon.py theo đúng các số đo dưới đây.
 struct IntroView: View {
+    static let restOpen: CGFloat = 0.42
     let onDone: () -> Void
-    @State private var appear = false
-    @State private var open: CGFloat = 0
+    @State private var open: CGFloat = IntroView.restOpen
     @State private var spin = 0.0
     @State private var zoom: CGFloat = 1
     @State private var fade = 1.0
@@ -154,26 +156,25 @@ struct IntroView: View {
 
     var body: some View {
         ZStack {
-            Color.paper.ignoresSafeArea()
-            VStack(spacing: 28) {
-                ZStack(alignment: .topTrailing) {
-                    // Thân máy
-                    RoundedRectangle(cornerRadius: 54)
-                        .fill(LinearGradient(colors: [.white, Color(white: 0.93)], startPoint: .top, endPoint: .bottom))
-                        .frame(width: 240, height: 240)
-                        .shadow(color: .black.opacity(0.12), radius: 24, y: 12)
-                    RoundedRectangle(cornerRadius: 6).fill(Color.ink).frame(width: 34, height: 26).padding(24)
-                    LensView(size: 172, open: open, spin: spin)
-                        .frame(width: 240, height: 240)
-                }
-                .scaleEffect(appear ? zoom : 0.7)
-                Text("(Vibe) Camera")
-                    .font(.system(size: 30, weight: .bold, design: .serif))
-                    .foregroundStyle(Color.ink)
-                    .opacity(title ? 1 : 0)
-                    .offset(y: title ? 0 : 10)
+            Color.paper
+            ZStack(alignment: .topTrailing) {
+                RoundedRectangle(cornerRadius: 54)
+                    .fill(LinearGradient(colors: [.white, Color(white: 0.93)], startPoint: .top, endPoint: .bottom))
+                    .frame(width: 240, height: 240)
+                    .shadow(color: .black.opacity(0.12), radius: 24, y: 12)
+                RoundedRectangle(cornerRadius: 6).fill(Color.ink).frame(width: 34, height: 26).padding(24)
+                LensView(size: 172, open: open, spin: spin)
+                    .frame(width: 240, height: 240)
             }
+            .scaleEffect(zoom)
+            Text("(Vibe) Camera")
+                .font(.system(size: 30, weight: .bold, design: .serif))
+                .foregroundStyle(Color.ink)
+                .opacity(title ? 1 : 0)
+                .offset(y: title ? 175 : 185)
         }
+        .frame(maxWidth: .infinity, maxHeight: .infinity)
+        .ignoresSafeArea()
         .opacity(fade)
         .contentShape(Rectangle())
         .onTapGesture { finish() }
@@ -181,21 +182,20 @@ struct IntroView: View {
     }
 
     private func run() {
-        withAnimation(.spring(response: 0.45, dampingFraction: 0.7)) { appear = true }
-        Haptics.tap(.light)
-        DispatchQueue.main.asyncAfter(deadline: .now() + 0.35) {
-            withAnimation(.easeInOut(duration: 0.5)) { spin = 50; title = true }
-            withAnimation(.easeOut(duration: 0.55)) { open = 0.55 }
-            Haptics.tap(.rigid)
+        // Bắt đầu đúng trạng thái màn khởi động, rồi: xoay vòng lấy nét → chụp 1 cái → phóng qua ống kính
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
+            withAnimation(.easeInOut(duration: 0.55)) { spin = 50; title = true }
+            withAnimation(.easeInOut(duration: 0.55)) { open = 0.6 }
+            Haptics.tap(.light)
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.05) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.8) {
             Haptics.tap(.medium)
-            withAnimation(.easeIn(duration: 0.12)) { open = 0 }
+            withAnimation(.easeIn(duration: 0.1)) { open = 0 }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) {
+        DispatchQueue.main.asyncAfter(deadline: .now() + 0.93) {
             withAnimation(.easeOut(duration: 0.18)) { open = 0.6 }
         }
-        DispatchQueue.main.asyncAfter(deadline: .now() + 1.45) { finish() }
+        DispatchQueue.main.asyncAfter(deadline: .now() + 1.2) { finish() }
     }
 
     private func finish() {
