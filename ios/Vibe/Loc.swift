@@ -126,7 +126,7 @@ private let en: [String: String] = [
     "hdr": "HDR",
     "xóa lut": "Delete LUT", "thêm lut": "Add LUT", "file không phải lut .cube hợp lệ": "Not a valid .cube LUT file",
     "lấy nét": "Focus", "tỉ lệ": "Ratio", "biểu đồ": "Histo", "nắng": "Sunny", "nhiều mây": "Cloudy",
-    "đèn vàng": "Tungsten", "đèn trắng": "Fluorescent", "gần": "Near", "xa": "Far", "cân bằng trắng": "WB",
+    "đèn vàng": "Tungsten", "đèn trắng": "Fluorescent", "sọc vằn": "Zebra", "viền nét": "Peaking", "gần": "Near", "xa": "Far", "cân bằng trắng": "WB",
     "nhạt": "Muted",
     "đêm": "Night",
     "sepia": "Sepia",

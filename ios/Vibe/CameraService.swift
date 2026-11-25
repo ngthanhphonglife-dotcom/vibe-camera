@@ -16,6 +16,14 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     @Published var manualFocus: Float? = nil
     @Published var histogram: [Float] = []
     var histogramOn = false
+    var zebraOn = false
+    var peakingOn = false
+    @Published var manual = false
+    @Published var iso: Float = 100
+    @Published var shutter: Double = 1.0 / 60
+    @Published var isoRange: ClosedRange<Float> = 50...3200
+    @Published var shutterRange: ClosedRange<Double> = (1.0 / 8000)...(1.0 / 4)
+    @Published var kelvin: Float? = nil
     private var zoomBase: Double = 1
     private var frameCount = 0
 
@@ -77,6 +85,9 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
             d.setExposureTargetBias(0, completionHandler: nil)
             d.unlockForConfiguration()
         }
+        let fmt = d.activeFormat
+        let isoR = fmt.minISO...fmt.maxISO
+        let shR = max(1.0 / 16000, fmt.minExposureDuration.seconds)...min(1.0, fmt.maxExposureDuration.seconds)
         let range = d.minExposureTargetBias...d.maxExposureTargetBias
         let clamped = max(-3, range.lowerBound)...min(3, range.upperBound)
         DispatchQueue.main.async {
@@ -86,6 +97,54 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
             self.evRange = clamped
             self.wb = .auto
             self.manualFocus = nil
+            self.manual = false
+            self.kelvin = nil
+            self.isoRange = isoR
+            self.shutterRange = shR
+        }
+    }
+
+    /// Chuyển Tự động / Chỉnh tay (tốc độ màn trập + ISO).
+    func setManual(_ on: Bool) {
+        manual = on
+        withDevice { d in
+            if on {
+                let iso = max(d.activeFormat.minISO, min(d.activeFormat.maxISO, d.iso))
+                let sh = d.exposureDuration.seconds
+                DispatchQueue.main.async { self.iso = iso; self.shutter = sh }
+            } else if d.isExposureModeSupported(.continuousAutoExposure) {
+                d.exposureMode = .continuousAutoExposure
+                d.setExposureTargetBias(max(d.minExposureTargetBias, min(d.maxExposureTargetBias, self.ev)), completionHandler: nil)
+            }
+        }
+    }
+
+    func setExposure(iso: Float? = nil, shutter: Double? = nil) {
+        if let i = iso { self.iso = i }
+        if let s = shutter { self.shutter = s }
+        let i = self.iso, sh = self.shutter
+        withDevice { d in
+            guard d.isExposureModeSupported(.custom) else { return }
+            let f = d.activeFormat
+            let dur = CMTime(seconds: max(f.minExposureDuration.seconds, min(f.maxExposureDuration.seconds, sh)), preferredTimescale: 1_000_000)
+            d.setExposureModeCustom(duration: dur, iso: max(f.minISO, min(f.maxISO, i)), completionHandler: nil)
+        }
+    }
+
+    /// Cân bằng trắng theo độ K (nil = tự động).
+    func setKelvin(_ k: Float?) {
+        kelvin = k
+        withDevice { d in
+            if let k = k, d.isWhiteBalanceModeSupported(.locked) {
+                var g = d.deviceWhiteBalanceGains(for: AVCaptureDevice.WhiteBalanceTemperatureAndTintValues(temperature: k, tint: 0))
+                let mx = d.maxWhiteBalanceGain
+                g.redGain = max(1, min(mx, g.redGain))
+                g.greenGain = max(1, min(mx, g.greenGain))
+                g.blueGain = max(1, min(mx, g.blueGain))
+                d.setWhiteBalanceModeLocked(with: g, completionHandler: nil)
+            } else if d.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) {
+                d.whiteBalanceMode = .continuousAutoWhiteBalance
+            }
         }
     }
 
@@ -238,9 +297,13 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
             FilterEngine.context.render(h, toBitmap: ptr.baseAddress!, rowBytes: bins * 16,
                                         bounds: CGRect(x: 0, y: 0, width: bins, height: 1), format: .RGBAf, colorSpace: nil)
         }
-        let luma = (0..<bins).map { i in 0.3 * buf[i * 4] + 0.59 * buf[i * 4 + 1] + 0.11 * buf[i * 4 + 2] }
-        let m = max(luma.max() ?? 1, 0.000001)
-        let norm = luma.map { min(1, $0 / m) }
+        var luma = [Float](repeating: 0, count: bins)
+        for i in 0..<bins {
+            let r: Float = buf[i * 4], g: Float = buf[i * 4 + 1], b: Float = buf[i * 4 + 2]
+            luma[i] = 0.3 * r + 0.59 * g + 0.11 * b
+        }
+        let peak: Float = max(luma.max() ?? 1, 0.000001)
+        let norm: [Float] = luma.map { (v: Float) -> Float in min(1, v / peak) }
         DispatchQueue.main.async { self.histogram = norm }
     }
 
@@ -256,9 +319,11 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
         }
         var st = EditState()
         st.presetID = livePreset
-        let out = FilterEngine.render(FilterEngine.normalize(ci), state: st)
+        var out = FilterEngine.render(FilterEngine.normalize(ci), state: st)
         frameCount += 1
         if histogramOn && frameCount % 4 == 0 { computeHistogram(out) }
+        if zebraOn { out = Overlays.zebra(out) }
+        if peakingOn { out = Overlays.peaking(out) }
         if let img = FilterEngine.uiImage(out) {
             DispatchQueue.main.async {
                 self.frame = img
@@ -299,5 +364,53 @@ enum WBMode: String, CaseIterable, Identifiable {
         case .tungsten: return "lightbulb"
         case .fluorescent: return "lightbulb.fill"
         }
+    }
+}
+
+/// Lớp hỗ trợ trên khung ngắm (không lưu vào ảnh).
+enum Overlays {
+    private static func luma(_ img: CIImage) -> CIImage {
+        img.applyingFilter("CIColorMatrix", parameters: [
+            "inputRVector": CIVector(x: 0.3, y: 0.59, z: 0.11, w: 0),
+            "inputGVector": CIVector(x: 0.3, y: 0.59, z: 0.11, w: 0),
+            "inputBVector": CIVector(x: 0.3, y: 0.59, z: 0.11, w: 0),
+            "inputAVector": CIVector(x: 0, y: 0, z: 0, w: 1)
+        ])
+    }
+
+    private static func stripes(_ ext: CGRect, _ color: CIColor) -> CIImage {
+        let g = CIImage(color: .clear)
+        let f = CIFilter(name: "CIStripesGenerator")!
+        f.setValue(color, forKey: "inputColor0")
+        f.setValue(CIColor.clear, forKey: "inputColor1")
+        f.setValue(5, forKey: "inputWidth")
+        let st = (f.outputImage ?? g).transformed(by: CGAffineTransform(rotationAngle: .pi / 4))
+        return st.cropped(to: ext)
+    }
+
+    /// Sọc đỏ: vùng cháy sáng; sọc xanh: vùng quá tối.
+    static func zebra(_ img: CIImage) -> CIImage {
+        let ext = img.extent
+        let l = luma(img)
+        let over = l.applyingFilter("CIColorThreshold", parameters: ["inputThreshold": 0.96])
+        let under = l.applyingFilter("CIColorInvert").applyingFilter("CIColorThreshold", parameters: ["inputThreshold": 0.96])
+        var out = stripes(ext, CIColor(red: 1, green: 0.15, blue: 0.1)).applyingFilter("CIBlendWithMask", parameters: [
+            kCIInputBackgroundImageKey: img, kCIInputMaskImageKey: over
+        ])
+        out = stripes(ext, CIColor(red: 0.2, green: 0.45, blue: 1)).applyingFilter("CIBlendWithMask", parameters: [
+            kCIInputBackgroundImageKey: out, kCIInputMaskImageKey: under
+        ])
+        return out.cropped(to: ext)
+    }
+
+    /// Viền trắng ở chi tiết đang nét.
+    static func peaking(_ img: CIImage) -> CIImage {
+        let ext = img.extent
+        let edges = luma(img).applyingFilter("CIEdges", parameters: [kCIInputIntensityKey: 5])
+            .applyingFilter("CIColorThreshold", parameters: ["inputThreshold": 0.35])
+        let white = CIImage(color: CIColor(red: 1, green: 1, blue: 1)).cropped(to: ext)
+        return white.applyingFilter("CIBlendWithMask", parameters: [
+            kCIInputBackgroundImageKey: img, kCIInputMaskImageKey: edges
+        ]).cropped(to: ext)
     }
 }

@@ -36,7 +36,10 @@ struct CameraView: View {
     @State private var focusPoint: CGPoint? = nil
     @State private var focusTick = 0
 
-    enum ProTab { case ev, focus, wb }
+    @State private var zebra = false
+    @State private var peaking = false
+
+    enum ProTab { case ev, focus, wb, shutter, iso }
 
     var body: some View {
         ZStack {
@@ -187,57 +190,139 @@ struct CameraView: View {
         return on ? n + "×" : n
     }
 
+    // MARK: Điều khiển tay (vòng xoay)
+
+    private var evValues: [Double] {
+        stride(from: -3.0, through: 3.0001, by: 1.0 / 3).map { ($0 * 3).rounded() / 3 }
+            .filter { Float($0) >= cam.evRange.lowerBound - 0.01 && Float($0) <= cam.evRange.upperBound + 0.01 }
+    }
+    private var shutterValues: [Double] {
+        let all: [Double] = [1.0/8000, 1.0/4000, 1.0/2000, 1.0/1000, 1.0/500, 1.0/250, 1.0/125, 1.0/60, 1.0/30, 1.0/15, 1.0/8, 1.0/4, 1.0/2, 1]
+        let r = cam.shutterRange
+        let f = all.filter { $0 >= r.lowerBound * 0.99 && $0 <= r.upperBound * 1.01 }
+        return f.isEmpty ? [1.0/60] : f
+    }
+    private var isoValues: [Double] {
+        let all: [Double] = [25, 32, 40, 50, 64, 80, 100, 125, 160, 200, 250, 320, 400, 500, 640, 800, 1000, 1250, 1600, 2000, 2500, 3200, 4000, 5000, 6400, 8000, 10000, 12800]
+        let r = cam.isoRange
+        let f = all.filter { Float($0) >= r.lowerBound * 0.99 && Float($0) <= r.upperBound * 1.01 }
+        return f.isEmpty ? [100] : f
+    }
+    private let kelvinValues: [Double] = stride(from: 2600.0, through: 9000.0, by: 100).map { $0 }
+    private let focusValues: [Double] = (0...50).map { Double($0) / 50 }
+
+    private func closest(_ v: Double, in list: [Double]) -> Int {
+        var best = 0
+        for i in list.indices where abs(list[i] - v) < abs(list[best] - v) { best = i }
+        return best
+    }
+
+    private func shutterLabel(_ s: Double) -> String {
+        s >= 0.99 ? "\(Int(s.rounded()))\"" : "1/\(Int((1 / s).rounded()))"
+    }
+
+    private func values(_ t: ProTab) -> [Double] {
+        switch t {
+        case .ev: return evValues
+        case .shutter: return shutterValues
+        case .iso: return isoValues
+        case .wb: return kelvinValues
+        case .focus: return focusValues
+        }
+    }
+
+    private func dialBinding(_ t: ProTab) -> Binding<Int> {
+        let list = values(t)
+        return Binding(get: {
+            switch t {
+            case .ev: return closest(Double(cam.ev), in: list)
+            case .shutter: return closest(cam.shutter, in: list)
+            case .iso: return closest(Double(cam.iso), in: list)
+            case .wb: return closest(Double(cam.kelvin ?? 5500), in: list)
+            case .focus: return closest(Double(cam.manualFocus ?? 0.5), in: list)
+            }
+        }, set: { i in
+            let v = list[max(0, min(list.count - 1, i))]
+            switch t {
+            case .ev: cam.setEV(Float(v))
+            case .shutter: cam.setExposure(shutter: v)
+            case .iso: cam.setExposure(iso: Float(v))
+            case .wb: cam.setKelvin(Float(v))
+            case .focus: cam.setFocus(Float(v))
+            }
+        })
+    }
+
+    private func readout(_ t: ProTab) -> String {
+        switch t {
+        case .ev: return String(format: "%+.1f EV", cam.ev)
+        case .shutter: return shutterLabel(cam.shutter)
+        case .iso: return "ISO \(Int(cam.iso.rounded()))"
+        case .wb: return cam.kelvin.map { "\(Int($0))K" } ?? tr("Tự động").uppercased()
+        case .focus: return cam.manualFocus.map { String(format: "%.0f%%", $0 * 100) } ?? tr("Tự động").uppercased()
+        }
+    }
+
+    private func resetTab(_ t: ProTab) {
+        switch t {
+        case .ev: cam.setEV(0)
+        case .shutter, .iso: cam.setManual(false); proTab = nil
+        case .wb: cam.setKelvin(nil)
+        case .focus: cam.setFocus(nil)
+        }
+        Haptics.tap(.rigid)
+    }
+
     private var proBar: some View {
         VStack(spacing: 8) {
             if let t = proTab {
-                Group {
-                    switch t {
-                    case .ev:
-                        HStack(spacing: 10) {
-                            Text(String(format: "%+.1f EV", cam.ev))
-                                .font(.system(size: 12, weight: .bold, design: .monospaced))
-                                .foregroundStyle(Color.goldLight).frame(width: 70, alignment: .leading)
-                            Slider(value: Binding(get: { Double(cam.ev) }, set: { cam.setEV(Float(($0 * 10).rounded() / 10)) }),
-                                   in: Double(cam.evRange.lowerBound)...Double(cam.evRange.upperBound))
-                                .tint(Color.gold)
-                            Button("0") { cam.setEV(0) }
-                                .font(.system(size: 12, weight: .bold, design: .monospaced)).foregroundStyle(.white)
-                        }
-                    case .focus:
-                        HStack(spacing: 10) {
-                            camChip(tr("Tự động"), on: cam.manualFocus == nil) { cam.setFocus(nil) }
-                            Text(tr("Gần")).font(.system(size: 10, design: .monospaced)).foregroundStyle(.white.opacity(0.7))
-                            Slider(value: Binding(get: { Double(cam.manualFocus ?? 0.5) }, set: { cam.setFocus(Float($0)) }), in: 0...1)
-                                .tint(Color.gold)
-                            Text(tr("Xa")).font(.system(size: 10, design: .monospaced)).foregroundStyle(.white.opacity(0.7))
-                        }
-                    case .wb:
-                        ScrollView(.horizontal, showsIndicators: false) {
-                            HStack(spacing: 8) {
-                                ForEach(WBMode.allCases) { m in
-                                    camChip(tr(m.title), icon: m.icon, on: cam.wb == m) { cam.setWB(m) }
-                                }
-                            }
-                        }
+                HStack(spacing: 10) {
+                    Text(readout(t))
+                        .font(.system(size: 12, weight: .bold, design: .monospaced))
+                        .foregroundStyle(Color.goldLight)
+                        .frame(width: 78, alignment: .leading)
+                        .lineLimit(1).minimumScaleFactor(0.7)
+                    Dial(count: values(t).count, index: dialBinding(t), major: t == .wb ? 10 : (t == .focus ? 10 : 3))
+                    Button { resetTab(t) } label: {
+                        Text("A").font(.system(size: 13, weight: .heavy, design: .rounded))
+                            .frame(width: 30, height: 30)
+                            .background(Color.white.opacity(0.13), in: Circle())
+                            .foregroundStyle(.white)
                     }
+                    .buttonStyle(TactileStyle())
                 }
-                .frame(height: 34)
+                .frame(height: 36)
                 .transition(.move(edge: .bottom).combined(with: .opacity))
             }
-            HStack(spacing: 8) {
-                camChip(cam.ev == 0 ? "EV" : String(format: "%+.1f", cam.ev), icon: "plusminus", on: proTab == .ev) { toggle(.ev) }
-                camChip(tr("Lấy nét"), icon: "scope", on: proTab == .focus) { toggle(.focus) }
-                camChip("WB", icon: cam.wb.icon, on: proTab == .wb) { toggle(.wb) }
-                camChip(ratio.title, icon: "aspectratio", on: ratio != .r34) {
-                    ratio = ratio.next
+            ScrollView(.horizontal, showsIndicators: false) {
+                HStack(spacing: 8) {
+                    camChip(cam.manual ? "M" : "A", icon: "camera.aperture", on: cam.manual) {
+                        cam.setManual(!cam.manual)
+                        proTab = cam.manual ? .shutter : nil
+                    }
+                    if cam.manual {
+                        camChip(shutterLabel(cam.shutter), icon: "timer", on: proTab == .shutter) { toggle(.shutter) }
+                        camChip("ISO \(Int(cam.iso.rounded()))", on: proTab == .iso) { toggle(.iso) }
+                    } else {
+                        camChip(cam.ev == 0 ? "EV" : String(format: "%+.1f", cam.ev), icon: "plusminus", on: proTab == .ev) { toggle(.ev) }
+                    }
+                    camChip(cam.kelvin.map { "\(Int($0))K" } ?? "WB", icon: "thermometer.medium", on: proTab == .wb) { toggle(.wb) }
+                    camChip(tr("Lấy nét"), icon: "scope", on: proTab == .focus) { toggle(.focus) }
+                    camChip(ratio.title, icon: "aspectratio", on: ratio != .r34) { ratio = ratio.next }
+                    camChip(tr("Biểu đồ"), icon: "chart.bar", on: showHist) {
+                        showHist.toggle(); cam.histogramOn = showHist
+                    }
+                    camChip(tr("Sọc vằn"), icon: "line.diagonal", on: zebra) {
+                        zebra.toggle(); cam.zebraOn = zebra
+                    }
+                    camChip(tr("Viền nét"), icon: "viewfinder", on: peaking) {
+                        peaking.toggle(); cam.peakingOn = peaking
+                    }
                 }
-                camChip(tr("Biểu đồ"), icon: "chart.bar", on: showHist) {
-                    showHist.toggle()
-                    cam.histogramOn = showHist
-                }
+                .padding(.horizontal, 12)
             }
         }
-        .padding(.horizontal, 12).padding(.top, 8)
+        .padding(.top, 8)
         .animation(.spring(response: 0.3, dampingFraction: 0.8), value: proTab)
     }
 
@@ -390,5 +475,51 @@ struct HistogramView: View {
         .padding(6)
         .background(Color.black.opacity(0.45), in: RoundedRectangle(cornerRadius: 8))
         .allowsHitTesting(false)
+    }
+}
+
+/// Vòng xoay chia vạch: kéo ngang để đổi giá trị, rung nhẹ mỗi nấc.
+struct Dial: View {
+    let count: Int
+    @Binding var index: Int
+    var major: Int = 3
+    @State private var dragStart: Int? = nil
+    private let spacing: CGFloat = 11
+
+    var body: some View {
+        Canvas { ctx, size in
+            let mid = size.width / 2
+            for i in 0..<count {
+                let x = mid + CGFloat(i - index) * spacing
+                if x < -4 || x > size.width + 4 { continue }
+                let isMajor = i % max(1, major) == 0
+                let h: CGFloat = isMajor ? size.height * 0.62 : size.height * 0.34
+                let fade = 1 - min(1, abs(x - mid) / max(mid, 1)) * 0.85
+                var p = Path()
+                p.move(to: CGPoint(x: x, y: (size.height - h) / 2))
+                p.addLine(to: CGPoint(x: x, y: (size.height + h) / 2))
+                ctx.stroke(p, with: .color(.white.opacity(Double(fade))), lineWidth: isMajor ? 1.8 : 1)
+            }
+            var c = Path()
+            c.move(to: CGPoint(x: mid, y: 2))
+            c.addLine(to: CGPoint(x: mid, y: size.height - 2))
+            ctx.stroke(c, with: .color(Color.goldLight), lineWidth: 2.5)
+        }
+        .frame(height: 34)
+        .background(Color.white.opacity(0.07), in: RoundedRectangle(cornerRadius: 8))
+        .contentShape(Rectangle())
+        .gesture(
+            DragGesture(minimumDistance: 0)
+                .onChanged { v in
+                    if dragStart == nil { dragStart = index }
+                    let base = dragStart ?? index
+                    let ni = max(0, min(count - 1, base - Int((v.translation.width / spacing).rounded())))
+                    if ni != index {
+                        index = ni
+                        UISelectionFeedbackGenerator().selectionChanged()
+                    }
+                }
+                .onEnded { _ in dragStart = nil }
+        )
     }
 }
