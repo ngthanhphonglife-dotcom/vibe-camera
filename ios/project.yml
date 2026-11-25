@@ -28,9 +28,9 @@ targets:
         UIUserInterfaceStyle: Light
         UISupportedInterfaceOrientations:
           - UIInterfaceOrientationPortrait
-        NSCameraUsageDescription: Vibe dùng camera để chụp ảnh và xem trước bộ lọc.
-        NSPhotoLibraryUsageDescription: Vibe cần truy cập thư viện ảnh để bạn chọn ảnh cần chỉnh sửa.
-        NSPhotoLibraryAddUsageDescription: Vibe lưu ảnh đã chỉnh sửa vào thư viện ảnh của bạn.
+        NSCameraUsageDescription: "Vibe Camera uses the camera to take photos and preview film styles. / Vibe dùng camera để chụp ảnh và xem trước bộ lọc."
+        NSPhotoLibraryUsageDescription: "Vibe Camera needs photo library access so you can pick photos to edit. / Vibe cần truy cập thư viện ảnh để bạn chọn ảnh cần chỉnh sửa."
+        NSPhotoLibraryAddUsageDescription: "Vibe Camera saves your edited photos to your photo library. / Vibe lưu ảnh đã chỉnh sửa vào thư viện ảnh của bạn."
         ITSAppUsesNonExemptEncryption: false
     settings:
       base:
