@@ -25,7 +25,8 @@ struct CameraView: View {
     let onClose: () -> Void
 
     @State private var presetID = "none"
-    @State private var grid = false
+    @State private var grid = AppSettings.shared.defaultGrid
+    @State private var settingsOpen = false
     @State private var timer = 0
     @State private var stamp = false
     @State private var countdown = 0
@@ -33,7 +34,7 @@ struct CameraView: View {
     @State private var iris: CGFloat = 0
     @State private var proTab: ProTab? = nil
     @State private var ratio: CamRatio = .r34
-    @State private var showHist = false
+    @State private var showHist = AppSettings.shared.defaultHist
     @State private var focusPoint: CGPoint? = nil
     @State private var focusTick = 0
 
@@ -60,11 +61,17 @@ struct CameraView: View {
         .preferredColorScheme(.light)
         .onAppear {
             cam.start()
+            cam.histogramOn = showHist
             Haptics.tap(.light)
             withAnimation(.easeOut(duration: 0.6).delay(0.25)) { iris = 1 }
             DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { Haptics.tap(.rigid) }
         }
         .onDisappear { cam.stop() }
+        .sheet(isPresented: $settingsOpen, onDismiss: {
+            grid = AppSettings.shared.defaultGrid
+            showHist = AppSettings.shared.defaultHist
+            cam.histogramOn = showHist
+        }) { SettingsView() }
         .onChange(of: presetID) { _, v in cam.livePreset = v }
         .onChange(of: pickItem) { _, item in
             guard let item = item else { return }
@@ -82,7 +89,7 @@ struct CameraView: View {
     private var topPlate: some View {
         HStack(spacing: 6) {
             MetalButton(icon: "xmark", size: 36) { onClose() }
-            MetalButton(icon: "grid", active: grid, size: 36) { grid.toggle() }
+            MetalButton(icon: "slider.horizontal.3", size: 36) { settingsOpen = true }
             MetalButton(icon: timer == 0 ? "timer" : (timer == 3 ? "3.circle" : "10.circle"), active: timer > 0, size: 36) {
                 timer = timer == 0 ? 3 : (timer == 3 ? 10 : 0)
             }
@@ -496,6 +503,7 @@ struct CameraView: View {
                 shooting = false
                 let out = ratio.crop(img)
                 CameraView.lastShot = out
+                AppStats.shared.recordShot(preset: presetID)
                 onCapture(out, presetID, stamp)
             }
         }
@@ -619,7 +627,7 @@ struct Dial: View {
                     let ni = max(0, min(count - 1, base - Int((v.translation.width / spacing).rounded())))
                     if ni != index {
                         index = ni
-                        UISelectionFeedbackGenerator().selectionChanged()
+                        Haptics.tick()
                     }
                 }
                 .onEnded { _ in dragStart = nil }

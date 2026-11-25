@@ -179,7 +179,7 @@ struct KnurlWheel: View {
                     let ni = max(0, min(count - 1, (start ?? index) + Int(raw.rounded())))
                     if ni != index {
                         index = ni
-                        UISelectionFeedbackGenerator().selectionChanged()
+                        Haptics.tick()
                     }
                 }
                 .onEnded { _ in
@@ -254,7 +254,7 @@ struct LabelDrum: View {
                     drag = max(-step * 0.5, min(step * 0.5, t + CGFloat(ni - base) * step))
                     if ni != index {
                         index = ni
-                        UISelectionFeedbackGenerator().selectionChanged()
+                        Haptics.tick()
                     }
                 }
                 .onEnded { _ in

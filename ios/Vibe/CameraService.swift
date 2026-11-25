@@ -322,7 +322,7 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
         guard error == nil, let data = photo.fileDataRepresentation(), let img = UIImage(data: data) else { return }
         let front = frontCamera
-        let prepared = img.prepared(maxSide: 4096, mirrored: front)
+        let prepared = img.prepared(maxSide: AppSettings.shared.maxSide, mirrored: front && AppSettings.shared.mirrorFront)
         DispatchQueue.main.async {
             self.photoHandler?(prepared)
             self.photoHandler = nil

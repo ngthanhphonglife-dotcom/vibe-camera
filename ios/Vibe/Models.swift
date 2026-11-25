@@ -67,7 +67,9 @@ enum Presets {
     ]
     /// Bộ lọc có sẵn + bộ màu LUT người dùng nhập.
     static var available: [Preset] {
-        all + LUTStore.shared.names.map { Preset(id: "lut:" + $0, name: $0) }
+        let hidden = AppSettings.shared.hiddenPresets
+        return (all + LUTStore.shared.names.map { Preset(id: "lut:" + $0, name: $0) })
+            .filter { $0.id == "none" || !hidden.contains($0.id) }
     }
 
     static func find(_ id: String) -> Preset { all.first(where: { $0.id == id }) ?? all[0] }

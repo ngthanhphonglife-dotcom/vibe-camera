@@ -129,8 +129,13 @@ enum PhotoSaver {
                 DispatchQueue.main.async { completion(false) }
                 return
             }
+            let heic: Data? = AppSettings.shared.heif ? image.heicData() : nil
             PHPhotoLibrary.shared().performChanges({
-                PHAssetChangeRequest.creationRequestForAsset(from: image)
+                if let data = heic {
+                    PHAssetCreationRequest.forAsset().addResource(with: .photo, data: data, options: nil)
+                } else {
+                    PHAssetChangeRequest.creationRequestForAsset(from: image)
+                }
             }, completionHandler: { ok, _ in
                 DispatchQueue.main.async { completion(ok) }
             })

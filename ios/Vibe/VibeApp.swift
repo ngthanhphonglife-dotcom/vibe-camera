@@ -48,13 +48,22 @@ enum Route: Identifiable {
 struct HomeView: View {
     @ObservedObject private var loc = Loc.shared
     @State private var route: Route?
+    @State private var settingsOpen = false
     @State private var pickerItem: PhotosPickerItem?
 
     var body: some View {
         ZStack {
             Color.paper.ignoresSafeArea()
             VStack(alignment: .leading, spacing: 22) {
-                HStack { Spacer(); FlagToggle() }.padding(.top, 14)
+                HStack {
+                    Button { settingsOpen = true } label: {
+                        Image(systemName: "slider.horizontal.3").font(.system(size: 16, weight: .semibold))
+                            .frame(width: 38, height: 38).background(Color.white, in: Circle())
+                            .foregroundStyle(Color.ink)
+                    }
+                    .buttonStyle(TactileStyle(scale: 0.9))
+                    Spacer(); FlagToggle()
+                }.padding(.top, 14)
                 VStack(alignment: .leading, spacing: 6) {
                     Text("(Vibe) Camera")
                         .font(.system(size: 36, weight: .bold, design: .serif))
@@ -74,17 +83,19 @@ struct HomeView: View {
                 }
                 .buttonStyle(TactileStyle(scale: 0.97))
                 Spacer()
-                Text(tr("Phiên bản 2.5"))
+                Text(tr("Phiên bản 2.6"))
                     .font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
             }
             .padding(.horizontal, 20)
         }
+        .sheet(isPresented: $settingsOpen) { SettingsView() }
         .fullScreenCover(item: $route) { r in
             switch r {
             case .camera:
                 CameraView(onCapture: { img, preset, stamp in
-                    route = .pick(EditorSession(image: img, presetID: preset, stamp: stamp))
+                    let sess = EditorSession(image: img, presetID: preset, stamp: stamp)
+                    route = AppSettings.shared.cameraPick ? .pick(sess) : .editor(sess)
                 }, onClose: { route = nil })
             case .pick(let s):
                 CameraPickView(image: s.image, presetID: s.presetID, stamp: s.stamp,
@@ -104,6 +115,8 @@ struct HomeView: View {
             if args.contains("-demo") && !args.contains("-intro") {
                 let preset = args.first(where: { $0.hasPrefix("-preset=") })?.dropFirst(8) ?? "none"
                 if args.contains("-en") { Loc.shared.lang = "en" }
+                if args.contains("-vi") { Loc.shared.lang = "vi" }
+                if args.contains("-settings") { settingsOpen = true; return }
                 let sess = EditorSession(image: DemoSupport.sampleImage(), presetID: String(preset), stamp: args.contains("-stamp"))
                 route = args.contains("-cam") ? .camera : (args.contains("-pick") ? .pick(sess) : .editor(sess))
             }

@@ -4,7 +4,12 @@ import UIKit
 // MARK: - Rung phản hồi
 
 enum Haptics {
+    static func tick() {
+        guard AppSettings.shared.haptics else { return }
+        UISelectionFeedbackGenerator().selectionChanged()
+    }
     static func tap(_ s: UIImpactFeedbackGenerator.FeedbackStyle = .light) {
+        guard AppSettings.shared.haptics else { return }
         UIImpactFeedbackGenerator(style: s).impactOccurred()
     }
 }
