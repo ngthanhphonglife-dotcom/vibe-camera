@@ -102,6 +102,7 @@ struct EditorView: View {
                 panel
                 toolBar
             }
+            .windowSafeArea()
             if exporting {
                 Color.black.opacity(0.25).ignoresSafeArea()
                 ProgressView().scaleEffect(1.4)

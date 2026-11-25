@@ -150,6 +150,7 @@ struct CameraPickView: View {
                 }
                 .padding(.horizontal, 20).padding(.top, 8).padding(.bottom, 26)
             }
+            .windowSafeArea()
             if exporting {
                 Color.black.opacity(0.25).ignoresSafeArea()
                 ProgressView().scaleEffect(1.4)

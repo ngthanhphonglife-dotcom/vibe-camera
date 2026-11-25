@@ -125,6 +125,8 @@ struct HomeView: View {
             guard let item = item else { return }
             Task {
                 if let data = try? await item.loadTransferable(type: Data.self), let img = UIImage(data: data) {
+                    // Chờ bảng chọn ảnh đóng hẳn rồi mới mở trình chỉnh (tránh lệch vùng an toàn)
+                    try? await Task.sleep(nanoseconds: 450_000_000)
                     route = .editor(EditorSession(image: img.prepared(maxSide: 4096), presetID: "none", stamp: false))
                 }
                 pickerItem = nil

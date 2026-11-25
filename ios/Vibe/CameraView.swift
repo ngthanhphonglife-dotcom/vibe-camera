@@ -57,6 +57,7 @@ struct CameraView: View {
                 proBar
                 bottomDeck
             }
+            .windowSafeArea()
         }
         .preferredColorScheme(.light)
         .onAppear {
@@ -77,6 +78,7 @@ struct CameraView: View {
             guard let item = item else { return }
             Task {
                 if let data = try? await item.loadTransferable(type: Data.self), let img = UIImage(data: data) {
+                    try? await Task.sleep(nanoseconds: 450_000_000)
                     onCapture(img.prepared(maxSide: 4096), presetID, stamp)
                 }
                 pickItem = nil

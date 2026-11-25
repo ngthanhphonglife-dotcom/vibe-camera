@@ -229,3 +229,23 @@ struct IntroView: View {
         DispatchQueue.main.asyncAfter(deadline: .now() + 0.4) { onDone() }
     }
 }
+
+// MARK: - Vùng an toàn
+
+/// Đảm bảo nội dung không chạm tai thỏ / vạch Home, kể cả khi màn hình được mở ngay sau khi đóng bảng chọn ảnh
+/// (lúc đó SwiftUI đôi khi báo vùng an toàn = 0).
+struct WindowSafeArea: ViewModifier {
+    func body(content: Content) -> some View {
+        GeometryReader { g in
+            let w = UIApplication.shared.connectedScenes
+                .compactMap { ($0 as? UIWindowScene)?.keyWindow }.first?.safeAreaInsets ?? .zero
+            content
+                .padding(.top, max(0, w.top - g.safeAreaInsets.top))
+                .padding(.bottom, max(0, w.bottom - g.safeAreaInsets.bottom))
+        }
+    }
+}
+
+extension View {
+    func windowSafeArea() -> some View { modifier(WindowSafeArea()) }
+}
