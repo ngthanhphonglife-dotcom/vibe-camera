@@ -277,6 +277,14 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     }
 
     private func updateConnection() {
+        // Ảnh chụp: luôn dựng đứng; camera trước lật gương theo cài đặt
+        if let pc = photoOutput.connection(with: .video) {
+            if pc.isVideoRotationAngleSupported(90) { pc.videoRotationAngle = 90 }
+            if pc.isVideoMirroringSupported {
+                pc.automaticallyAdjustsVideoMirroring = false
+                pc.isVideoMirrored = frontCamera && AppSettings.shared.mirrorFront
+            }
+        }
         if let c = videoOutput.connection(with: .video) {
             if c.isVideoRotationAngleSupported(90) { c.videoRotationAngle = 90 }
             if c.isVideoMirroringSupported {
@@ -313,6 +321,7 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
         photoHandler = completion
         let useFlash = flashOn
         sessionQueue.async {
+            self.updateConnection()
             let s = AVCapturePhotoSettings()
             if useFlash, self.photoOutput.supportedFlashModes.contains(.on) { s.flashMode = .on }
             self.photoOutput.capturePhoto(with: s, delegate: self)
@@ -322,7 +331,8 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     func photoOutput(_ output: AVCapturePhotoOutput, didFinishProcessingPhoto photo: AVCapturePhoto, error: Error?) {
         guard error == nil, let data = photo.fileDataRepresentation(), let img = UIImage(data: data) else { return }
         let front = frontCamera
-        let prepared = img.prepared(maxSide: AppSettings.shared.maxSide, mirrored: front && AppSettings.shared.mirrorFront)
+        let prepared = img.prepared(maxSide: AppSettings.shared.maxSide)
+        _ = front
         DispatchQueue.main.async {
             self.photoHandler?(prepared)
             self.photoHandler = nil
