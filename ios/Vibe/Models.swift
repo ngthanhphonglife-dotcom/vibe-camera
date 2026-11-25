@@ -65,6 +65,11 @@ enum Presets {
         Preset(id: "dream", name: "Mơ màng", d: A(["brightness": 8, "exposure": 8, "fade": 22, "saturation": -6, "glow": 60, "contrast": -8])),
         Preset(id: "hdr", name: "HDR", d: A(["clarity": 60, "saturation": 18, "contrast": 14, "shadows": 30, "highlights": -24]))
     ]
+    /// Bộ lọc có sẵn + bộ màu LUT người dùng nhập.
+    static var available: [Preset] {
+        all + LUTStore.shared.names.map { Preset(id: "lut:" + $0, name: $0) }
+    }
+
     static func find(_ id: String) -> Preset { all.first(where: { $0.id == id }) ?? all[0] }
 }
 

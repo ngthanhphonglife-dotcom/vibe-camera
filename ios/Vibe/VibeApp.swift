@@ -74,7 +74,7 @@ struct HomeView: View {
                 }
                 .buttonStyle(TactileStyle(scale: 0.97))
                 Spacer()
-                Text(tr("Phiên bản 2.3"))
+                Text(tr("Phiên bản 2.4"))
                     .font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
             }

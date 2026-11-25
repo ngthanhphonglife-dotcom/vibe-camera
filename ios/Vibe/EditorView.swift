@@ -1,3 +1,4 @@
+import UniformTypeIdentifiers
 import SwiftUI
 
 enum Tool: String, CaseIterable, Identifiable {
@@ -205,12 +206,15 @@ struct EditorView: View {
 
 struct FilterPanel: View {
     @ObservedObject private var loc = Loc.shared
+    @ObservedObject private var luts = LUTStore.shared
     @ObservedObject var model: EditorModel
+    @State private var importing = false
+    @State private var importError = false
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             ScrollView(.horizontal, showsIndicators: false) {
                 HStack(spacing: 10) {
-                    ForEach(Array(Presets.all.enumerated()), id: \.element.id) { idx, p in
+                    ForEach(Array(Presets.available.enumerated()), id: \.element.id) { idx, p in
                         Button {
                             model.state.presetID = p.id
                             model.commit()
@@ -238,9 +242,42 @@ struct FilterPanel: View {
                             }
                             .frame(width: 78)
                         }
+                        .contextMenu {
+                            if p.id.hasPrefix("lut:") {
+                                Button(role: .destructive) {
+                                    if model.state.presetID == p.id { model.state.presetID = "none"; model.commit() }
+                                    luts.delete(String(p.id.dropFirst(4)))
+                                } label: { Label(tr("Xóa LUT"), systemImage: "trash") }
+                            }
+                        }
+                    }
+                    Button { importing = true } label: {
+                        VStack(spacing: 4) {
+                            ZStack {
+                                RoundedRectangle(cornerRadius: 10).strokeBorder(Color.gold, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                                Image(systemName: "plus").font(.system(size: 22, weight: .semibold)).foregroundStyle(Color.gold)
+                            }
+                            .frame(width: 74, height: 74)
+                            Text(tr("Thêm LUT").uppercased())
+                                .font(.system(size: 9, weight: .semibold, design: .monospaced))
+                                .foregroundStyle(Color.ink)
+                        }
+                        .frame(width: 78)
                     }
                 }
             }
+            .fileImporter(isPresented: $importing, allowedContentTypes: [.data, .plainText], allowsMultipleSelection: false) { result in
+                guard case .success(let urls) = result, let u = urls.first else { return }
+                do {
+                    let name = try luts.importFile(u)
+                    model.buildThumbs()
+                    model.state.presetID = "lut:" + name
+                    model.commit()
+                } catch {
+                    importError = true
+                }
+            }
+            .alert(tr("File không phải LUT .cube hợp lệ"), isPresented: $importError) { Button("OK") {} }
             ParamSlider(title: "Cường độ", value: Binding(get: { model.state.presetAmount * 100 }, set: { model.state.presetAmount = $0 / 100 }), range: 0...100, onCommit: { model.commit() })
         }
     }

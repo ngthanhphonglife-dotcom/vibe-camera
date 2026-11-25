@@ -58,7 +58,7 @@ final class EditorModel: ObservableObject {
         guard let cg = src.cgImage else { return }
         let ci = CIImage(cgImage: cg)
         queue.async { [weak self] in
-            for p in Presets.all {
+            for p in Presets.available {
                 var st = EditState()
                 st.presetID = p.id
                 let out = FilterEngine.render(FilterEngine.normalize(ci), state: st)

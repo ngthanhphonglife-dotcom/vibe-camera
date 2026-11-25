@@ -265,6 +265,14 @@ enum FilterEngine {
         }
         let e = effective(s)
         img = applyCube(img, params(e, s.curve), s.curve)
+        if s.presetID.hasPrefix("lut:"), let (n, data) = LUTStore.shared.cube(String(s.presetID.dropFirst(4))) {
+            let lut = img.applyingFilter("CIColorCubeWithColorSpace", parameters: [
+                "inputCubeDimension": n, "inputCubeData": data, "inputColorSpace": srgb
+            ])
+            img = s.presetAmount >= 0.999 ? lut : img.applyingFilter("CIDissolveTransition", parameters: [
+                kCIInputTargetImageKey: lut, kCIInputTimeKey: s.presetAmount
+            ])
+        }
 
         if s.radial.on {
             var local = img.applyingFilter("CIExposureAdjust", parameters: [kCIInputEVKey: s.radial.exposure / 100 * 1.5])
