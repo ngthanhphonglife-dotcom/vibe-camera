@@ -40,8 +40,8 @@ jobs:
             shot -pick -preset=f200 -$L;  xcrun simctl io "$DEV" screenshot shots/${L}_1_pick.png;  xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
             shot -tool=filter -preset=f200 -stamp -$L; xcrun simctl io "$DEV" screenshot shots/${L}_2_filter.png; xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
             shot -tool=adjust -preset=vintage -$L; xcrun simctl io "$DEV" screenshot shots/${L}_3_adjust.png; xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
-            shot -cam -$L; xcrun simctl io "$DEV" screenshot shots/${L}_4_cam.png; xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
-            shot -plus -$L; xcrun simctl io "$DEV" screenshot shots/${L}_5_plus.png; xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
+            shot -tool=film -preset=polar -$L; xcrun simctl io "$DEV" screenshot shots/${L}_4_film.png; xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
+            xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -intro -$L >/dev/null; sleep 2.2; xcrun simctl io "$DEV" screenshot shots/${L}_5_intro.png; xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
             shot -settings -$L; xcrun simctl io "$DEV" screenshot shots/${L}_6_settings.png; xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
           done
           file shots/*.png | head -3
