@@ -191,7 +191,7 @@ struct IntroView: View {
             CameraBody(open: open, spin: spin)
                 .shadow(color: .black.opacity(0.12), radius: 24, y: 12)
                 .scaleEffect(zoom)
-            Text("(Vibe) Camera")
+            Text("Vibe Camera")
                 .font(.system(size: 30, weight: .bold, design: .serif))
                 .foregroundStyle(Color.ink)
                 .opacity(title ? 1 : 0)

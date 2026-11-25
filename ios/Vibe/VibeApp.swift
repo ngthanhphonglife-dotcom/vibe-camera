@@ -76,7 +76,7 @@ struct HomeView: View {
                     Spacer(); FlagToggle()
                 }.padding(.top, 14)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text("(Vibe) Camera")
+                    Text("Vibe Camera")
                         .font(.system(size: 36, weight: .bold, design: .serif))
                         .foregroundStyle(Color.ink)
                     Text(tr("CHỤP · CHỈNH · PHIM"))
