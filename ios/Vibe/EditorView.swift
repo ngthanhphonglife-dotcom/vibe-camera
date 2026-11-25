@@ -67,6 +67,7 @@ struct Chip: View {
                 .background(on ? Color.gold : Color(white: 0.93), in: RoundedRectangle(cornerRadius: 9))
                 .foregroundStyle(on ? Color.black : Color.ink)
         }
+        .buttonStyle(TactileStyle())
     }
 }
 

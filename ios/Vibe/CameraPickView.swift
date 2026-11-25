@@ -49,6 +49,7 @@ struct CameraPickView: View {
     @State private var thumbs: [String: UIImage] = [:]
     @State private var exported: ExportItem?
     @State private var exporting = false
+    @State private var developed = false
 
     init(image: UIImage, presetID: String, stamp: Bool, onRetake: @escaping () -> Void, onEdit: @escaping (EditorModel) -> Void) {
         self.image = image
@@ -105,6 +106,11 @@ struct CameraPickView: View {
                     if let img = model.preview {
                         Image(uiImage: img).resizable().scaledToFit()
                             .clipShape(RoundedRectangle(cornerRadius: 6))
+                            // Hiệu ứng "tráng phim": ảnh hiện dần từ trắng mờ
+                            .saturation(developed ? 1 : 0)
+                            .brightness(developed ? 0 : 0.45)
+                            .blur(radius: developed ? 0 : 8)
+                            .scaleEffect(developed ? 1 : 0.94)
                             .shadow(color: .black.opacity(0.15), radius: 12, y: 6)
                     } else {
                         ProgressView()
@@ -150,7 +156,10 @@ struct CameraPickView: View {
             }
         }
         .sheet(item: $exported) { ExportSheet(item: $0) }
-        .onAppear(perform: buildThumbs)
+        .onAppear {
+            buildThumbs()
+            withAnimation(.easeOut(duration: 1.1).delay(0.1)) { developed = true }
+        }
     }
 
     private var currentName: String {
@@ -165,7 +174,7 @@ struct CameraPickView: View {
             c.apply(to: &s, userStamp: userStamp)
             model.state = s
             model.resetHistory()
-            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+            Haptics.tap(.rigid)
         } label: {
             VStack(spacing: 6) {
                 ZStack(alignment: .topTrailing) {
@@ -178,6 +187,9 @@ struct CameraPickView: View {
                     RoundedRectangle(cornerRadius: 3).fill(Color.ink).frame(width: 14, height: 10).padding(10)
                     ZStack {
                         Circle().fill(Color.ink).frame(width: 62, height: 62)
+                        Circle().stroke(Color(white: 0.3), style: StrokeStyle(lineWidth: 3, dash: [2, 2]))
+                            .frame(width: 58, height: 58)
+                            .rotationEffect(.degrees(on ? 120 : 0))
                         if let t = thumbs[c.id] {
                             Image(uiImage: t).resizable().scaledToFill()
                                 .frame(width: 50, height: 50).clipShape(Circle())
@@ -194,7 +206,10 @@ struct CameraPickView: View {
                     .foregroundStyle(.secondary).lineLimit(1)
             }
             .frame(width: 104)
+            .scaleEffect(on ? 1.06 : 1)
+            .animation(.spring(response: 0.35, dampingFraction: 0.6), value: on)
         }
+        .buttonStyle(TactileStyle())
     }
 
     private func buildThumbs() {

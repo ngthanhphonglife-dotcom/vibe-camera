@@ -29,6 +29,7 @@ struct CameraView: View {
     @State private var stamp = false
     @State private var countdown = 0
     @State private var shooting = false
+    @State private var iris: CGFloat = 0
 
     var body: some View {
         ZStack {
@@ -41,7 +42,12 @@ struct CameraView: View {
             }
         }
         .preferredColorScheme(.dark)
-        .onAppear { cam.start() }
+        .onAppear {
+            cam.start()
+            Haptics.tap(.light)
+            withAnimation(.easeOut(duration: 0.6).delay(0.25)) { iris = 1 }
+            DispatchQueue.main.asyncAfter(deadline: .now() + 0.3) { Haptics.tap(.rigid) }
+        }
         .onDisappear { cam.stop() }
         .onChange(of: presetID) { _, v in cam.livePreset = v }
     }
@@ -97,6 +103,7 @@ struct CameraView: View {
                 ProgressView().tint(.white)
             }
             if grid { GridLines() }
+            IrisOverlay(open: iris)
             if countdown > 0 {
                 Text("\(countdown)")
                     .font(.system(size: 120, weight: .bold, design: .serif))
@@ -133,6 +140,7 @@ struct CameraView: View {
                 Circle().fill(Color.white).frame(width: 58, height: 58)
             }
         }
+        .buttonStyle(TactileStyle(scale: 0.9))
         .disabled(shooting)
         .padding(.top, 14).padding(.bottom, 28)
     }
@@ -147,6 +155,11 @@ struct CameraView: View {
                 }
                 countdown = 0
             }
+            // Lá khẩu đóng-mở như màn trập
+            Haptics.tap(.heavy)
+            withAnimation(.easeIn(duration: 0.08)) { iris = 0 }
+            try? await Task.sleep(nanoseconds: 110_000_000)
+            withAnimation(.easeOut(duration: 0.25)) { iris = 1 }
             cam.capture { img in
                 shooting = false
                 onCapture(img, presetID, stamp)

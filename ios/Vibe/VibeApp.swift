@@ -5,7 +5,21 @@ import PhotosUI
 struct VibeApp: App {
     var body: some Scene {
         WindowGroup {
-            HomeView().preferredColorScheme(.light)
+            RootView().preferredColorScheme(.light)
+        }
+    }
+}
+
+struct RootView: View {
+    @State private var intro = !CommandLine.arguments.contains("-demo") || CommandLine.arguments.contains("-intro")
+    var body: some View {
+        ZStack {
+            HomeView()
+            if intro {
+                IntroView { intro = false }
+                    .transition(.opacity)
+                    .zIndex(1)
+            }
         }
     }
 }
@@ -54,11 +68,13 @@ struct HomeView: View {
                 Button { route = .camera } label: {
                     bigCard(icon: "camera.fill", title: "Chụp ảnh", sub: "Xem trước bộ lọc phim trực tiếp", dark: true)
                 }
+                .buttonStyle(TactileStyle(scale: 0.97))
                 PhotosPicker(selection: $pickerItem, matching: .images) {
                     bigCard(icon: "photo.on.rectangle", title: "Chọn từ thư viện", sub: "Chỉnh sửa ảnh có sẵn", dark: false)
                 }
+                .buttonStyle(TactileStyle(scale: 0.97))
                 Spacer()
-                Text(tr("Phiên bản 2.1"))
+                Text(tr("Phiên bản 2.2"))
                     .font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity)
             }
@@ -85,7 +101,7 @@ struct HomeView: View {
         .onAppear {
             // Chế độ kiểm thử giao diện (chỉ chạy khi có tham số -demo)
             let args = CommandLine.arguments
-            if args.contains("-demo") {
+            if args.contains("-demo") && !args.contains("-intro") {
                 let preset = args.first(where: { $0.hasPrefix("-preset=") })?.dropFirst(8) ?? "none"
                 if args.contains("-en") { Loc.shared.lang = "en" }
                 let sess = EditorSession(image: DemoSupport.sampleImage(), presetID: String(preset), stamp: args.contains("-stamp"))

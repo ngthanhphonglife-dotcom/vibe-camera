@@ -55,6 +55,9 @@ jobs:
           xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
           xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -tool=adjust -en; sleep 5
           xcrun simctl io "$DEV" screenshot shots/4_en.png
+          xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
+          xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -intro; sleep 0.7
+          xcrun simctl io "$DEV" screenshot shots/5_intro.png
       - uses: actions/upload-artifact@v4
         if: always()
         with:
