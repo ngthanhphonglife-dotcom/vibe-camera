@@ -57,34 +57,39 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     }
 
     private func device(for pos: AVCaptureDevice.Position) -> AVCaptureDevice? {
-        if pos == .back {
-            for t in [AVCaptureDevice.DeviceType.builtInTripleCamera, .builtInDualWideCamera, .builtInDualCamera, .builtInWideAngleCamera] {
-                if let d = AVCaptureDevice.default(t, for: .video, position: .back) { return d }
-            }
-        }
-        return AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: pos)
+        // Dùng ống kính vật lý (không dùng ống kính ảo) để chỉnh tay được ISO, màn trập, WB, lấy nét.
+        AVCaptureDevice.default(.builtInWideAngleCamera, for: .video, position: pos)
     }
 
-    /// Tính các ống kính hiển thị (0.5x / 1x / 2x / tele) và đặt về 1x.
+    /// Ánh xạ mức zoom hiển thị -> (ống kính vật lý, hệ số zoom trên ống kính đó).
+    private var lensMap: [Double: (AVCaptureDevice, CGFloat)] = [:]
+
+    /// Tính các ống kính (0.5x / 1x / 2x / tele) và đặt lại mọi chỉnh tay về tự động.
     private func setupLenses(_ d: AVCaptureDevice) {
-        let types = d.constituentDevices.map { $0.deviceType }
-        let hasUW = types.contains(.builtInUltraWideCamera)
-        let base: Double = hasUW ? 0.5 : 1
-        var opts: [Double] = hasUW ? [0.5, 1] : [1]
-        let switches = d.virtualDeviceSwitchOverVideoZoomFactors.map { $0.doubleValue * base }
-        let tele = (switches.last ?? 0) > 1.5 ? ((switches.last ?? 2) * 2).rounded() / 2 : 0
-        if tele > 2.4 { opts.append(2); opts.append(tele) }
-        else if tele > 1.5 { opts.append(tele) }
-        else if d.position == .back { opts.append(2) }
-        zoomBase = base
-        if (try? d.lockForConfiguration()) != nil {
-            d.videoZoomFactor = max(d.minAvailableVideoZoomFactor, min(d.maxAvailableVideoZoomFactor, CGFloat(1 / base)))
-            if d.isFocusModeSupported(.continuousAutoFocus) { d.focusMode = .continuousAutoFocus }
-            if d.isExposureModeSupported(.continuousAutoExposure) { d.exposureMode = .continuousAutoExposure }
-            if d.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) { d.whiteBalanceMode = .continuousAutoWhiteBalance }
-            d.setExposureTargetBias(0, completionHandler: nil)
-            d.unlockForConfiguration()
+        var map: [Double: (AVCaptureDevice, CGFloat)] = [:]
+        if d.position == .back {
+            let uw = AVCaptureDevice.default(.builtInUltraWideCamera, for: .video, position: .back)
+            let tele = AVCaptureDevice.default(.builtInTelephotoCamera, for: .video, position: .back)
+            map[1] = (d, 1)
+            if let uw = uw { map[0.5] = (uw, 1) }
+            var teleX: Double = 0
+            if let tele = tele {
+                teleX = 3
+                if let v = AVCaptureDevice.default(.builtInTripleCamera, for: .video, position: .back),
+                   let last = v.virtualDeviceSwitchOverVideoZoomFactors.last {
+                    teleX = last.doubleValue * 0.5
+                } else if let v = AVCaptureDevice.default(.builtInDualCamera, for: .video, position: .back),
+                          let last = v.virtualDeviceSwitchOverVideoZoomFactors.last {
+                    teleX = last.doubleValue
+                }
+                teleX = max(2, (teleX * 2).rounded() / 2)
+                map[teleX] = (tele, 1)
+            }
+            if map[2] == nil { map[2] = (d, 2) }
         }
+        lensMap = map
+        let opts = map.isEmpty ? [1.0] : map.keys.sorted()
+        applyDefaults(d)
         let fmt = d.activeFormat
         let isoR = fmt.minISO...fmt.maxISO
         let shR = max(1.0 / 16000, fmt.minExposureDuration.seconds)...min(1.0, fmt.maxExposureDuration.seconds)
@@ -104,17 +109,62 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
         }
     }
 
+    private func applyDefaults(_ d: AVCaptureDevice) {
+        guard (try? d.lockForConfiguration()) != nil else { return }
+        d.videoZoomFactor = 1
+        if d.isFocusModeSupported(.continuousAutoFocus) { d.focusMode = .continuousAutoFocus }
+        if d.isExposureModeSupported(.continuousAutoExposure) { d.exposureMode = .continuousAutoExposure }
+        if d.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) { d.whiteBalanceMode = .continuousAutoWhiteBalance }
+        d.setExposureTargetBias(0, completionHandler: nil)
+        d.unlockForConfiguration()
+    }
+
+    // MARK: Áp dụng an toàn (luôn kiểm tra ống kính có hỗ trợ không)
+
+    private func applyFocus(_ d: AVCaptureDevice, _ lens: Float?) {
+        if let v = lens, d.isLockingFocusWithCustomLensPositionSupported, d.isFocusModeSupported(.locked) {
+            d.setFocusModeLocked(lensPosition: max(0, min(1, v)), completionHandler: nil)
+        } else if d.isFocusModeSupported(.continuousAutoFocus) {
+            d.focusMode = .continuousAutoFocus
+        }
+    }
+
+    private func applyKelvin(_ d: AVCaptureDevice, _ k: Float?) {
+        if let k = k, d.isLockingWhiteBalanceWithCustomDeviceGainsSupported, d.isWhiteBalanceModeSupported(.locked) {
+            var g = d.deviceWhiteBalanceGains(for: AVCaptureDevice.WhiteBalanceTemperatureAndTintValues(temperature: k, tint: 0))
+            let mx = d.maxWhiteBalanceGain
+            g.redGain = max(1, min(mx, g.redGain))
+            g.greenGain = max(1, min(mx, g.greenGain))
+            g.blueGain = max(1, min(mx, g.blueGain))
+            d.setWhiteBalanceModeLocked(with: g, completionHandler: nil)
+        } else if d.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) {
+            d.whiteBalanceMode = .continuousAutoWhiteBalance
+        }
+    }
+
+    private func applyExposure(_ d: AVCaptureDevice, manual: Bool, iso: Float, shutter: Double, ev: Float) {
+        if manual, d.isExposureModeSupported(.custom) {
+            let f = d.activeFormat
+            let sec = max(f.minExposureDuration.seconds, min(f.maxExposureDuration.seconds, shutter))
+            d.setExposureModeCustom(duration: CMTime(seconds: sec, preferredTimescale: 1_000_000),
+                                    iso: max(f.minISO, min(f.maxISO, iso)), completionHandler: nil)
+        } else {
+            if d.isExposureModeSupported(.continuousAutoExposure) { d.exposureMode = .continuousAutoExposure }
+            d.setExposureTargetBias(max(d.minExposureTargetBias, min(d.maxExposureTargetBias, ev)), completionHandler: nil)
+        }
+    }
+
     /// Chuyển Tự động / Chỉnh tay (tốc độ màn trập + ISO).
     func setManual(_ on: Bool) {
         manual = on
+        let ev = self.ev
         withDevice { d in
             if on {
                 let iso = max(d.activeFormat.minISO, min(d.activeFormat.maxISO, d.iso))
                 let sh = d.exposureDuration.seconds
                 DispatchQueue.main.async { self.iso = iso; self.shutter = sh }
-            } else if d.isExposureModeSupported(.continuousAutoExposure) {
-                d.exposureMode = .continuousAutoExposure
-                d.setExposureTargetBias(max(d.minExposureTargetBias, min(d.maxExposureTargetBias, self.ev)), completionHandler: nil)
+            } else {
+                self.applyExposure(d, manual: false, iso: 0, shutter: 0, ev: ev)
             }
         }
     }
@@ -123,29 +173,13 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
         if let i = iso { self.iso = i }
         if let s = shutter { self.shutter = s }
         let i = self.iso, sh = self.shutter
-        withDevice { d in
-            guard d.isExposureModeSupported(.custom) else { return }
-            let f = d.activeFormat
-            let dur = CMTime(seconds: max(f.minExposureDuration.seconds, min(f.maxExposureDuration.seconds, sh)), preferredTimescale: 1_000_000)
-            d.setExposureModeCustom(duration: dur, iso: max(f.minISO, min(f.maxISO, i)), completionHandler: nil)
-        }
+        withDevice { d in self.applyExposure(d, manual: true, iso: i, shutter: sh, ev: 0) }
     }
 
     /// Cân bằng trắng theo độ K (nil = tự động).
     func setKelvin(_ k: Float?) {
         kelvin = k
-        withDevice { d in
-            if let k = k, d.isWhiteBalanceModeSupported(.locked) {
-                var g = d.deviceWhiteBalanceGains(for: AVCaptureDevice.WhiteBalanceTemperatureAndTintValues(temperature: k, tint: 0))
-                let mx = d.maxWhiteBalanceGain
-                g.redGain = max(1, min(mx, g.redGain))
-                g.greenGain = max(1, min(mx, g.greenGain))
-                g.blueGain = max(1, min(mx, g.blueGain))
-                d.setWhiteBalanceModeLocked(with: g, completionHandler: nil)
-            } else if d.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) {
-                d.whiteBalanceMode = .continuousAutoWhiteBalance
-            }
-        }
+        withDevice { d in self.applyKelvin(d, k) }
     }
 
     private func withDevice(_ f: @escaping (AVCaptureDevice) -> Void) {
@@ -156,12 +190,36 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
         }
     }
 
+    /// Đổi ống kính: chuyển sang ống kính vật lý tương ứng và giữ nguyên các chỉnh tay.
     func setZoom(_ display: Double) {
         zoom = display
-        let base = zoomBase
-        withDevice { d in
-            let f = max(d.minAvailableVideoZoomFactor, min(min(d.maxAvailableVideoZoomFactor, 15), CGFloat(display / base)))
-            d.ramp(toVideoZoomFactor: f, withRate: 12)
+        let man = manual, iso = self.iso, sh = shutter, ev = self.ev, k = kelvin, foc = manualFocus
+        sessionQueue.async {
+            guard let (dev, factor) = self.lensMap[display] else { return }
+            if dev.uniqueID != self.input?.device.uniqueID,
+               let ni = try? AVCaptureDeviceInput(device: dev) {
+                self.session.beginConfiguration()
+                let old = self.input
+                if let o = old { self.session.removeInput(o) }
+                if self.session.canAddInput(ni) {
+                    self.session.addInput(ni)
+                    self.input = ni
+                } else if let o = old {
+                    self.session.addInput(o)
+                }
+                self.session.commitConfiguration()
+                self.updateConnection()
+                let fmt = dev.activeFormat
+                let isoR = fmt.minISO...fmt.maxISO
+                let shR = max(1.0 / 16000, fmt.minExposureDuration.seconds)...min(1.0, fmt.maxExposureDuration.seconds)
+                DispatchQueue.main.async { self.isoRange = isoR; self.shutterRange = shR }
+            }
+            guard let d = self.input?.device, (try? d.lockForConfiguration()) != nil else { return }
+            d.videoZoomFactor = max(d.minAvailableVideoZoomFactor, min(d.maxAvailableVideoZoomFactor, factor))
+            self.applyExposure(d, manual: man, iso: iso, shutter: sh, ev: ev)
+            self.applyKelvin(d, k)
+            self.applyFocus(d, foc)
+            d.unlockForConfiguration()
         }
     }
 
@@ -174,43 +232,27 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
 
     func setWB(_ m: WBMode) {
         wb = m
-        withDevice { d in
-            if let k = m.kelvin, d.isWhiteBalanceModeSupported(.locked) {
-                var g = d.deviceWhiteBalanceGains(for: AVCaptureDevice.WhiteBalanceTemperatureAndTintValues(temperature: k, tint: 0))
-                let mx = d.maxWhiteBalanceGain
-                g.redGain = max(1, min(mx, g.redGain))
-                g.greenGain = max(1, min(mx, g.greenGain))
-                g.blueGain = max(1, min(mx, g.blueGain))
-                d.setWhiteBalanceModeLocked(with: g, completionHandler: nil)
-            } else if d.isWhiteBalanceModeSupported(.continuousAutoWhiteBalance) {
-                d.whiteBalanceMode = .continuousAutoWhiteBalance
-            }
-        }
+        withDevice { d in self.applyKelvin(d, m.kelvin) }
     }
 
     /// nil = lấy nét tự động; 0 = gần nhất, 1 = xa nhất.
     func setFocus(_ lens: Float?) {
         manualFocus = lens
-        withDevice { d in
-            if let v = lens, d.isFocusModeSupported(.locked) {
-                d.setFocusModeLocked(lensPosition: max(0, min(1, v)), completionHandler: nil)
-            } else if d.isFocusModeSupported(.continuousAutoFocus) {
-                d.focusMode = .continuousAutoFocus
-            }
-        }
+        withDevice { d in self.applyFocus(d, lens) }
     }
 
     /// Chạm để lấy nét + đo sáng (toạ độ thiết bị 0...1).
     func focus(at p: CGPoint) {
         manualFocus = nil
+        let man = manual
         withDevice { d in
-            if d.isFocusPointOfInterestSupported {
+            if d.isFocusPointOfInterestSupported, d.isFocusModeSupported(.autoFocus) {
                 d.focusPointOfInterest = p
-                if d.isFocusModeSupported(.autoFocus) { d.focusMode = .autoFocus }
+                d.focusMode = .autoFocus
             }
-            if d.isExposurePointOfInterestSupported {
+            if !man, d.isExposurePointOfInterestSupported, d.isExposureModeSupported(.continuousAutoExposure) {
                 d.exposurePointOfInterest = p
-                if d.isExposureModeSupported(.continuousAutoExposure) { d.exposureMode = .continuousAutoExposure }
+                d.exposureMode = .continuousAutoExposure
             }
         }
     }
