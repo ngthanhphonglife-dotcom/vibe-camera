@@ -4,10 +4,10 @@ import os, time, json, hashlib, jwt, requests
 APP_ID = "6838788968"
 GROUP_NAME = "Vibe Plus"
 SUBS = [  # productId, tên, chu kỳ, giá VND
-    ("com.ngthanhphonglife.vibe.plus.monthly", "Vibe Plus Monthly", "ONE_MONTH", 29000),
-    ("com.ngthanhphonglife.vibe.plus.yearly", "Vibe Plus Yearly", "ONE_YEAR", 199000),
+    ("com.ngthanhphonglife.vibe.plus.monthly", "Vibe Plus Monthly", "ONE_MONTH", 19000),
+    ("com.ngthanhphonglife.vibe.plus.yearly", "Vibe Plus Yearly", "ONE_YEAR", 99000),
 ]
-LIFETIME = ("com.ngthanhphonglife.vibe.plus.lifetime", "Vibe Plus Lifetime", 499000)
+LIFETIME = ("com.ngthanhphonglife.vibe.plus.lifetime", "Vibe Plus Lifetime", 199000)
 SHOT = os.path.join(os.path.dirname(__file__), "review_plus.png")
 LOC = {
     "vi": ("Vibe PLUS", "Mở khóa toàn bộ máy ảnh phim và bộ lọc."),
@@ -106,7 +106,18 @@ def main():
              "relationships": {"subscription": {"data": {"type": "subscriptions", "id": sid}}, "availableTerritories": {"data": terr}}}},
              ok=(200, 201, 409))
         # giá: đặt cho Việt Nam rồi quy đổi tương đương cho mọi nước
-        if not all_pages(f"/v1/subscriptions/{sid}/prices?limit=5"):
+        cur = all_pages(f"/v1/subscriptions/{sid}/prices?filter[territory]=VNM&include=subscriptionPricePoint&limit=5")
+        cur_ok = False
+        if cur:
+            j = call("GET", f"/v1/subscriptions/{sid}/prices?filter[territory]=VNM&include=subscriptionPricePoint&limit=5") or {}
+            for inc in j.get("included", []):
+                if abs(float(inc["attributes"].get("customerPrice", 0)) - price) < 1: cur_ok = True
+        if cur and not cur_ok:
+            old = all_pages(f"/v1/subscriptions/{sid}/prices?limit=200")
+            print("   removing old prices", len(old))
+            for o in old:
+                call("DELETE", f"/v1/subscriptionPrices/{o['id']}", ok=(200, 204, 404, 409))
+        if not cur_ok:
             pts = all_pages(f"/v1/subscriptions/{sid}/pricePoints?filter[territory]=VNM&limit=200")
             base = closest(pts, price)
             eq = all_pages(f"/v1/subscriptionPricePoints/{base['id']}/equalizations?limit=200")
@@ -146,9 +157,10 @@ def main():
              "attributes": {"availableInNewTerritories": True},
              "relationships": {"inAppPurchase": {"data": {"type": "inAppPurchases", "id": iid}}, "availableTerritories": {"data": terr}}}},
              ok=(200, 201, 409))
-        manual = call("GET", f"/v1/inAppPurchasePriceSchedules/{iid}/manualPrices", ok=(200, 404))
-        print("   manual prices", len((manual or {}).get("data", [])))
-        if not manual or not manual.get("data"):
+        manual = call("GET", f"/v1/inAppPurchasePriceSchedules/{iid}/manualPrices?include=inAppPurchasePricePoint", ok=(200, 404)) or {}
+        okp = any(abs(float(i["attributes"].get("customerPrice", 0)) - price) < 1 for i in manual.get("included", []))
+        print("   lifetime price ok", okp)
+        if not okp:
             pts = all_pages(f"/v2/inAppPurchases/{iid}/pricePoints?filter[territory]=VNM&limit=200")
             base = closest(pts, price)
             call("POST", "/v1/inAppPurchasePriceSchedules", {
