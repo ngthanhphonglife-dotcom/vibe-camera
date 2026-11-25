@@ -80,22 +80,22 @@ struct CameraView: View {
     // MARK: Thân máy
 
     private var topPlate: some View {
-        HStack(spacing: 10) {
-            MetalButton(icon: "xmark", size: 40) { onClose() }
-            MetalButton(icon: "grid", active: grid, size: 40) { grid.toggle() }
-            MetalButton(icon: timer == 0 ? "timer" : (timer == 3 ? "3.circle" : "10.circle"), active: timer > 0, size: 40) {
+        HStack(spacing: 6) {
+            MetalButton(icon: "xmark", size: 36) { onClose() }
+            MetalButton(icon: "grid", active: grid, size: 36) { grid.toggle() }
+            MetalButton(icon: timer == 0 ? "timer" : (timer == 3 ? "3.circle" : "10.circle"), active: timer > 0, size: 36) {
                 timer = timer == 0 ? 3 : (timer == 3 ? 10 : 0)
             }
-            MetalButton(icon: "calendar", active: stamp, size: 40) { stamp.toggle() }
+            MetalButton(icon: "calendar", active: stamp, size: 36) { stamp.toggle() }
             Spacer(minLength: 4)
-            MetalButton(icon: "arrow.triangle.2.circlepath", size: 40) { cam.flip() }
+            MetalButton(icon: "arrow.triangle.2.circlepath", size: 36) { cam.flip() }
             SlideToggle(on: Binding(get: { cam.flashOn }, set: { cam.flashOn = $0 }))
             ModeCoin(manual: Binding(get: { cam.manual }, set: { v in
                 cam.setManual(v)
                 proTab = v ? .iso : nil
             }))
         }
-        .padding(.horizontal, 14).padding(.vertical, 10)
+        .padding(.horizontal, 10).padding(.vertical, 8)
         .background(Metal.plate, in: RoundedRectangle(cornerRadius: 22))
         .overlay(RoundedRectangle(cornerRadius: 22).stroke(Color.black.opacity(0.08), lineWidth: 1))
         .padding(.horizontal, 10).padding(.top, 6)

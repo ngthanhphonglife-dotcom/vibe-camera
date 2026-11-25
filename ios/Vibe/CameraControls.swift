@@ -67,7 +67,7 @@ struct SlideToggle: View {
                     .shadow(color: .black.opacity(0.25), radius: 2, y: 1.5)
                     .padding(3)
             }
-            .frame(width: 70, height: 38)
+            .frame(width: 62, height: 36)
         }
         .buttonStyle(.plain)
     }
@@ -89,7 +89,7 @@ struct ModeCoin: View {
                     .foregroundStyle(Color.ink)
                     .rotation3DEffect(.degrees(manual ? 180 : 0), axis: (x: 0, y: 1, z: 0))
             }
-            .frame(width: 42, height: 42)
+            .frame(width: 38, height: 38)
             .rotation3DEffect(.degrees(manual ? 180 : 0), axis: (x: 0, y: 1, z: 0))
         }
         .buttonStyle(TactileStyle(scale: 0.9))
