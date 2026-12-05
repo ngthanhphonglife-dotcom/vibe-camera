@@ -72,7 +72,7 @@ for loc, d in LOCALES.items():
     if SUPPORT: attrs["supportUrl"] = SUPPORT
     if os.environ.get("MARKETING_URL"): attrs["marketingUrl"] = os.environ["MARKETING_URL"]
     if loc in locs:
-        r = call("PATCH", f"/v1/appStoreVersionLocalizations/{locs[loc]['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": locs[loc]["id"], "attributes": attrs}}, ok=(200, 409))
+        r = call("PATCH", f"/v1/appStoreVersionLocalizations/{locs[loc]['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": locs[loc]["id"], "attributes": attrs}}, ok=(200,))
         if r is None:  # lần phát hành đầu chưa cho sửa "whatsNew"
             attrs.pop("whatsNew", None)
             r = call("PATCH", f"/v1/appStoreVersionLocalizations/{locs[loc]['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": locs[loc]["id"], "attributes": attrs}})
