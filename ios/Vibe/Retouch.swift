@@ -831,8 +831,17 @@ enum Retouch {
         if p.bg != 0 { img = Beauty.background(img, mode: p.bg, an) }
         if p.usesFace && !an.faces.isEmpty { img = Beauty.apply(img, p, an) }
         if p.usesBody || p.jaw > 0.5 || p.faceSize > 0.5 || p.eyeSize > 0.5 {
-            let plan = Warp.plan(width: Double(ext.width), height: Double(ext.height), p, an)
+            // Ảnh quá lớn: thu về tối đa 2400px để chỉnh dáng khỏi tốn bộ nhớ / treo máy
+            let big = max(ext.width, ext.height)
+            if big > 2400 {
+                let k = 2400 / big
+                img = img.transformed(by: CGAffineTransform(scaleX: k, y: k))
+                img = FilterEngine.normalize(img)
+            }
+            let e2 = img.extent
+            let plan = Warp.plan(width: Double(e2.width), height: Double(e2.height), p, an)
             if !plan.isEmpty { img = Warp.apply(img, plan: plan) }
+            return img.cropped(to: img.extent)
         }
         return img.cropped(to: ext)
     }

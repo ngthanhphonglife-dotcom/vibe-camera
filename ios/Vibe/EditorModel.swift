@@ -39,6 +39,8 @@ final class EditorModel: ObservableObject {
     private let fullCI: CIImage
     private let queue = DispatchQueue(label: "vibe.render", qos: .userInitiated)
     private var token = 0
+    private let tokenLock = NSLock()
+    var currentToken: Int { tokenLock.lock(); defer { tokenLock.unlock() }; return token }
     private var history: [EditState] = []
     private var hIndex = 0
 
@@ -62,8 +64,7 @@ final class EditorModel: ObservableObject {
     }
 
     func scheduleRender() {
-        token += 1
-        let tok = token
+        tokenLock.lock(); token += 1; let tok = token; tokenLock.unlock()
         var st = state
         if cropEditing && (st.aspect.ratio != nil || st.cropZoom > 1.001) {
             st.aspect = .original
@@ -81,6 +82,8 @@ final class EditorModel: ObservableObject {
         let slow = !st.retouch.erase.isEmpty && !Eraser.isCached(st.retouch.erase, extent: src.extent)
         if slow { working = true }
         queue.async { [weak self] in
+            // Bỏ qua lượt vẽ đã cũ (kéo thanh trượt nhanh) để khỏi dồn việc và tốn bộ nhớ
+            if let s = self, s.currentToken != tok { return }
             let base = Retouch.apply(src, st.retouch, analysis: an)
             let out = FilterEngine.final(source: base, state: st)
             DispatchQueue.main.async {
