@@ -62,6 +62,7 @@ final class RetouchAnalysis {
     /// Tìm mép trái / phải của người tại hàng yN (0...1), đi từ giữa thân ra.
     func edges(row yN: Double, centerX cxN: Double) -> (Double, Double)? {
         guard maskW > 4, maskH > 4, !maskGray.isEmpty else { return nil }
+        guard yN.isFinite, cxN.isFinite else { return nil }
         let y = min(maskH - 1, max(0, Int(yN * Double(maskH))))
         let cx = min(maskW - 1, max(0, Int(cxN * Double(maskW))))
         if maskGray[y * maskW + cx] < 128 { return nil }
@@ -519,6 +520,7 @@ enum Warp {
                             let t = yy - Double(i)
                             qy = srcRow[i] * (1 - t) + srcRow[i + 1] * t
                         }
+                        if !qx.isFinite || !qy.isFinite { qx = Double(x); qy = Double(y) }
                         // lấy mẫu song tuyến
                         let sx = min(Double(w - 1) - 0.001, max(0, qx))
                         let sy = min(Double(h - 1) - 0.001, max(0, qy))
@@ -532,7 +534,8 @@ enum Warp {
                         for ch in 0..<4 {
                             let top = Double(sp[a + ch]) * (1 - fx) + Double(sp[b + ch]) * fx
                             let bot = Double(sp[c + ch]) * (1 - fx) + Double(sp[d + ch]) * fx
-                            op[o + ch] = UInt8(max(0, min(255, top * (1 - fy) + bot * fy)))
+                            let val = top * (1 - fy) + bot * fy
+                            op[o + ch] = val.isFinite ? UInt8(max(0, min(255, val))) : sp[a + ch]
                         }
                     }
                 }
