@@ -207,7 +207,7 @@ struct EditorView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
         .onLongPressGesture(minimumDuration: 0.15, maximumDistance: 40, pressing: { p in
-            if !model.eraseMode { model.showOriginal = p }
+            if !model.eraseMode && !model.cropEditing { model.showOriginal = p }
         }, perform: {})
     }
 
