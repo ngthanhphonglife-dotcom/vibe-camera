@@ -394,20 +394,20 @@ enum Warp {
             if p.jaw > 0.5 {
                 let s = p.jaw / 100
                 let lower = f.contour.filter { Double($0.y) * H > lowerY }
-                let norm = min(1.0, 6.0 / Double(max(1, lower.count)))
+                let norm = 3.0 / Double(max(3, lower.count))
                 for pt in lower {
                     let px = Double(pt.x) * W, py = Double(pt.y) * H
-                    plan.pushes.append(Push(cx: px, cy: py, vx: (cx - px) * 0.42 * s * norm, vy: -fh * 0.03 * s * norm,
-                                            r: fw * 0.32))
+                    plan.pushes.append(Push(cx: px, cy: py, vx: (cx - px) * 0.16 * s * norm, vy: -fh * 0.012 * s * norm,
+                                            r: fw * 0.26))
                 }
             }
             if p.faceSize > 0.5 {
                 let s = p.faceSize / 100
-                let norm = min(1.0, 8.0 / Double(f.contour.count))
+                let norm = 4.0 / Double(max(4, f.contour.count))
                 for pt in f.contour {
                     let px = Double(pt.x) * W, py = Double(pt.y) * H
-                    plan.pushes.append(Push(cx: px, cy: py, vx: (cx - px) * 0.16 * s * norm, vy: (cyFace - py) * 0.10 * s * norm,
-                                            r: fw * 0.34))
+                    plan.pushes.append(Push(cx: px, cy: py, vx: (cx - px) * 0.10 * s * norm, vy: (cyFace - py) * 0.05 * s * norm,
+                                            r: fw * 0.28))
                 }
             }
             if p.eyeSize > 0.5 {
@@ -416,7 +416,7 @@ enum Warp {
                     let xs = eye.map { Double($0.x) * W }, ys = eye.map { Double($0.y) * H }
                     let ex = (xs.min()! + xs.max()!) / 2, ey = (ys.min()! + ys.max()!) / 2
                     let ew = xs.max()! - xs.min()!
-                    plan.bulges.append(Bulge(cx: ex, cy: ey, r: max(8, ew * 1.5), k: 0.38 * s))
+                    plan.bulges.append(Bulge(cx: ex, cy: ey, r: max(8, ew * 1.1), k: 0.22 * s))
                 }
             }
         }
