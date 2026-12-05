@@ -130,7 +130,10 @@ struct HomeView: View {
                 if args.contains("-vi") { Loc.shared.lang = "vi" }
                 if args.contains("-settings") { settingsOpen = true; return }
                 if args.contains("-plus") { plusOpen = true; return }
-                let sess = EditorSession(image: DemoSupport.sampleImage(), presetID: String(preset), stamp: args.contains("-stamp"))
+                var demoImg = DemoSupport.sampleImage()
+                if let a = args.first(where: { $0.hasPrefix("-image=") }),
+                   let u = UIImage(contentsOfFile: String(a.dropFirst(7))) { demoImg = u }
+                let sess = EditorSession(image: demoImg, presetID: String(preset), stamp: args.contains("-stamp"))
                 route = args.contains("-cam") ? .camera : (args.contains("-pick") ? .pick(sess) : .editor(sess))
             }
         }

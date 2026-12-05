@@ -2,11 +2,12 @@ import UniformTypeIdentifiers
 import SwiftUI
 
 enum Tool: String, CaseIterable, Identifiable {
-    case filter, adjust, advanced, film, crop, text
+    case filter, retouch, adjust, advanced, film, crop, text
     var id: String { rawValue }
     var title: String {
         switch self {
         case .filter: return "Lọc"
+        case .retouch: return "Làm đẹp"
         case .adjust: return "Chỉnh"
         case .advanced: return "Nâng cao"
         case .film: return "Phim"
@@ -17,6 +18,7 @@ enum Tool: String, CaseIterable, Identifiable {
     var icon: String {
         switch self {
         case .filter: return "camera.filters"
+        case .retouch: return "wand.and.stars"
         case .adjust: return "slider.horizontal.3"
         case .advanced: return "chart.line.uptrend.xyaxis"
         case .film: return "film"
@@ -108,11 +110,30 @@ struct EditorView: View {
                 ProgressView().scaleEffect(1.4)
             }
         }
-        .onChange(of: tool) { _, t in model.cropEditing = (t == .crop) }
+        .onChange(of: tool) { _, t in
+            model.cropEditing = (t == .crop)
+            model.retouchEditing = (t == .retouch)
+            if t == .retouch { model.ensureAnalysis() } else { model.eraseMode = false }
+        }
         .onAppear {
             model.cropEditing = (tool == .crop)
+            model.retouchEditing = (tool == .retouch)
+            if tool == .retouch { model.ensureAnalysis() }
             let args = CommandLine.arguments
             if args.contains("-demo") {
+                if let rt = args.first(where: { $0.hasPrefix("-rt=") }) {
+                    var r = RetouchParams()
+                    switch String(rt.dropFirst(4)) {
+                    case "face": r.smooth = 60; r.eyes = 50; r.teeth = 50
+                    case "reshape": r.jaw = 70; r.faceSize = 50; r.eyeSize = 60
+                    case "body": r.waist = 70; r.legs = 60; r.shoulders = 50
+                    case "bg": r.bg = 1
+                    case "erase": r.erase = [EraseStroke(pts: [CGPoint(x: 0.42, y: 0.40), CGPoint(x: 0.5, y: 0.46)], r: 0.05)]
+                    default: break
+                    }
+                    model.state.retouch = r
+                    model.ensureAnalysis()
+                }
                 if args.contains("-square") { model.state.aspect = .square; model.state.cropX = 0.2 }
                 if let t = args.first(where: { $0.hasPrefix("-text=") }) { model.state.text.text = String(t.dropFirst(6)); model.state.text.fontIndex = 9 }
             }
@@ -161,6 +182,17 @@ struct EditorView: View {
                 Image(uiImage: img)
                     .resizable().scaledToFit()
                     .overlay {
+                        if model.eraseMode, tool == .retouch { EraseOverlay(model: model) }
+                    }
+                    .overlay {
+                        if model.working {
+                            ZStack {
+                                Color.black.opacity(0.25)
+                                ProgressView().tint(.white).scaleEffect(1.3)
+                            }
+                        }
+                    }
+                    .overlay {
                         if model.cropEditing, !model.showOriginal, (model.state.aspect.ratio != nil || model.state.cropZoom > 1.001) {
                             CropOverlay(model: model, ratio: model.state.aspect.ratio)
                         }
@@ -175,7 +207,7 @@ struct EditorView: View {
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .contentShape(Rectangle())
         .onLongPressGesture(minimumDuration: 0.15, maximumDistance: 40, pressing: { p in
-            model.showOriginal = p
+            if !model.eraseMode { model.showOriginal = p }
         }, perform: {})
     }
 
@@ -184,6 +216,7 @@ struct EditorView: View {
             VStack(alignment: .leading, spacing: 12) {
                 switch tool {
                 case .filter: FilterPanel(model: model)
+                case .retouch: RetouchPanel(model: model)
                 case .adjust: AdjustPanel(model: model)
                 case .advanced: AdvancedPanel(model: model)
                 case .film: FilmPanel(model: model)

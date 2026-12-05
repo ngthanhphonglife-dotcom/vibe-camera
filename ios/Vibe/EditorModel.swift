@@ -19,6 +19,15 @@ final class EditorModel: ObservableObject {
     @Published var cropEditing = false {
         didSet { if cropEditing != oldValue { scheduleRender() } }
     }
+    @Published var analysis: RetouchAnalysis?
+    @Published var analyzing = false
+    @Published var working = false
+    /// Đang ở tab Đẹp: hiện ảnh gốc nguyên khung để toạ độ tô xóa khớp ảnh.
+    @Published var retouchEditing = false {
+        didSet { if retouchEditing != oldValue { scheduleRender() } }
+    }
+    @Published var eraseMode = false
+    @Published var eraseR = 0.03
     @Published var preview: UIImage?
     @Published var thumbs: [String: UIImage] = [:]
     @Published var showOriginal = false
@@ -63,12 +72,36 @@ final class EditorModel: ObservableObject {
             st.stampOn = false
             st.text.text = ""
         }
+        if retouchEditing {
+            st.rotation = 0; st.flipH = false; st.aspect = .original; st.cropZoom = 1
+            st.frame = .none; st.stampOn = false; st.text.text = ""
+        }
         let src = smallCI
+        let an = analysis
+        let slow = !st.retouch.erase.isEmpty && !Eraser.isCached(st.retouch.erase, extent: src.extent)
+        if slow { working = true }
         queue.async { [weak self] in
-            let out = FilterEngine.final(source: src, state: st)
+            let base = Retouch.apply(src, st.retouch, analysis: an)
+            let out = FilterEngine.final(source: base, state: st)
             DispatchQueue.main.async {
-                guard let self = self, tok == self.token else { return }
-                self.preview = out
+                guard let self = self else { return }
+                if tok == self.token { self.preview = out; self.working = false }
+            }
+        }
+    }
+
+    /// Nhận diện khuôn mặt, dáng người và nền (chạy một lần, hoàn toàn trên máy).
+    func ensureAnalysis() {
+        if analysis != nil || analyzing { return }
+        analyzing = true
+        guard let cg = fullImage.prepared(maxSide: 1200).cgImage else { analyzing = false; return }
+        DispatchQueue.global(qos: .userInitiated).async { [weak self] in
+            let a = Analyzer.run(cg)
+            DispatchQueue.main.async {
+                guard let self = self else { return }
+                self.analysis = a
+                self.analyzing = false
+                self.scheduleRender()
             }
         }
     }
@@ -128,8 +161,10 @@ final class EditorModel: ObservableObject {
     func renderFull(_ done: @escaping (UIImage?) -> Void) {
         let st = state
         let src = fullCI
+        let an = analysis
         queue.async {
-            let out = FilterEngine.final(source: src, state: st)
+            let base = Retouch.apply(src, st.retouch, analysis: an)
+            let out = FilterEngine.final(source: base, state: st)
             DispatchQueue.main.async { done(out) }
         }
     }

@@ -193,6 +193,7 @@ struct EditState: Equatable {
     var cropZoom = 1.0
     var auto = false
     var text = TextOverlay()
+    var retouch = RetouchParams()
 }
 
 extension Color {
