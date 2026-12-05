@@ -72,7 +72,10 @@ for loc, d in LOCALES.items():
     if SUPPORT: attrs["supportUrl"] = SUPPORT
     if os.environ.get("MARKETING_URL"): attrs["marketingUrl"] = os.environ["MARKETING_URL"]
     if loc in locs:
-        r = call("PATCH", f"/v1/appStoreVersionLocalizations/{locs[loc]['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": locs[loc]["id"], "attributes": attrs}})
+        r = call("PATCH", f"/v1/appStoreVersionLocalizations/{locs[loc]['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": locs[loc]["id"], "attributes": attrs}}, ok=(200, 409))
+        if r is None:  # lần phát hành đầu chưa cho sửa "whatsNew"
+            attrs.pop("whatsNew", None)
+            r = call("PATCH", f"/v1/appStoreVersionLocalizations/{locs[loc]['id']}", {"data": {"type": "appStoreVersionLocalizations", "id": locs[loc]["id"], "attributes": attrs}})
     else:
         attrs["locale"] = loc
         r = call("POST", "/v1/appStoreVersionLocalizations", {"data": {"type": "appStoreVersionLocalizations", "attributes": attrs,
@@ -94,10 +97,11 @@ def upload(kind_set_id, path):
 step("screenshots")
 for loc, l in locs.items():
     sets = all_pages(f"/v1/appStoreVersionLocalizations/{l['id']}/appScreenshotSets")
-    st = next((s for s in sets if s["attributes"]["screenshotDisplayType"] == "APP_IPHONE_69"), None)
-    if not st:
-        st = (call("POST", "/v1/appScreenshotSets", {"data": {"type": "appScreenshotSets", "attributes": {"screenshotDisplayType": "APP_IPHONE_69"},
-              "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": l["id"]}}}}}) or {}).get("data")
+    st = next((s for s in sets if s["attributes"]["screenshotDisplayType"] in ("APP_IPHONE_69", "APP_IPHONE_67")), None)
+    for dt in ("APP_IPHONE_69", "APP_IPHONE_67"):
+        if st: break
+        st = (call("POST", "/v1/appScreenshotSets", {"data": {"type": "appScreenshotSets", "attributes": {"screenshotDisplayType": dt},
+              "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": l["id"]}}}}}, ok=(200, 201, 409)) or {}).get("data")
     if not st: continue
     have = all_pages(f"/v1/appScreenshotSets/{st['id']}/appScreenshots")
     if len(have) >= 6:
