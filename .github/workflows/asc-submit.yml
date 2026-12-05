@@ -1,0 +1,29 @@
+name: ASC submit
+on:
+  workflow_dispatch:
+    inputs:
+      submit:
+        description: "Nộp duyệt luôn (1) hay chỉ chuẩn bị hồ sơ (0)"
+        default: "0"
+      privacy_url:
+        description: "Privacy Policy URL (công khai)"
+        default: ""
+      phone:
+        description: "Số điện thoại liên hệ, dạng +84..."
+        default: ""
+jobs:
+  submit:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Chuẩn bị hồ sơ App Store
+        env:
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+          SUBMIT: ${{ inputs.submit }}
+          PRIVACY_URL: ${{ inputs.privacy_url }}
+          CONTACT_PHONE: ${{ inputs.phone }}
+        run: |
+          pip install -q pyjwt cryptography requests
+          python3 tools/asc_submit.py
