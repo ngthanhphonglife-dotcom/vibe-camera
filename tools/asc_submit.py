@@ -133,13 +133,17 @@ if info:
     age = call("GET", f"/v1/appInfos/{iid}/ageRatingDeclaration", ok=(200, 404))
     if age and age.get("data"):
         aid = age["data"]["id"]
-        z = {k: "NONE" for k in ["alcoholTobaccoOrDrugUseOrReferences", "contests", "gamblingSimulated", "horrorOrFearThemes", "matureOrSuggestiveThemes",
-             "medicalOrTreatmentInformation", "profanityOrCrudeHumor", "sexualContentGraphicAndNudity", "sexualContentOrNudity",
-             "violenceCartoonOrFantasy", "violenceRealistic", "violenceRealisticProlongedGraphicOrSadistic", "gunsOrOtherWeapons"]}
-        z.update({"gambling": False, "unrestrictedWebAccess": False, "lootBox": False, "messagingAndChat": False, "userGeneratedContent": False,
-                  "advertising": False, "ageAssurance": False, "healthOrWellnessTopics": False, "parentalControls": False})
-        r = call("PATCH", f"/v1/ageRatingDeclarations/{aid}", {"data": {"type": "ageRatingDeclarations", "id": aid, "attributes": z}}, ok=(200, 400, 409))
-        print("  age rating", "ok" if r else "bỏ qua (một số trường không hợp lệ)")
+        cur = age["data"]["attributes"]
+        BOOLS = {"gambling", "lootBox", "messagingAndChat", "parentalControls", "ageAssurance", "unrestrictedWebAccess",
+                 "userGeneratedContent", "advertising", "healthOrWellnessTopics", "socialMedia"}
+        z = {}
+        for k, v in cur.items():
+            if "verride" in k or k == "kidsAgeBand": continue
+            if v is None:
+                z[k] = False if k in BOOLS else "NONE"
+        print("  age rating gửi:", sorted(z))
+        r = call("PATCH", f"/v1/ageRatingDeclarations/{aid}", {"data": {"type": "ageRatingDeclarations", "id": aid, "attributes": z}})
+        print("  age rating", "ok" if r else "LỖI")
 call("PATCH", f"/v1/apps/{APP}", {"data": {"type": "apps", "id": APP, "attributes": {"contentRightsDeclaration": "DOES_NOT_USE_THIRD_PARTY_CONTENT"}}}, ok=(200, 409))
 
 # ---- 5. giá: miễn phí
