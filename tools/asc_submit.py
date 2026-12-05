@@ -135,10 +135,10 @@ if info:
         aid = age["data"]["id"]
         cur = age["data"]["attributes"]
         BOOLS = {"gambling", "lootBox", "messagingAndChat", "parentalControls", "ageAssurance", "unrestrictedWebAccess",
-                 "userGeneratedContent", "advertising", "healthOrWellnessTopics", "socialMedia"}
+                 "userGeneratedContent", "advertising", "healthOrWellnessTopics", "socialMedia", "datingAndRelationships", "sharedLocation", "socialMediaAgeRestricted"}
         z = {}
         for k, v in cur.items():
-            if "verride" in k or k == "kidsAgeBand": continue
+            if "verride" in k or k in ("kidsAgeBand", "developerAgeRatingInfoUrl", "gracRatingClassificationNumber"): continue
             if v is None:
                 z[k] = False if k in BOOLS else "NONE"
         print("  age rating gửi:", sorted(z))
