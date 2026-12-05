@@ -1,14 +1,24 @@
 <!DOCTYPE html>
 <html lang="vi"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Vibe Camera – Privacy Policy / Chính sách quyền riêng tư</title>
-<style>body{font:16px/1.6 -apple-system,Helvetica,Arial,sans-serif;max-width:720px;margin:40px auto;padding:0 20px;color:#222}h1{font-size:26px}h2{margin-top:28px}small{color:#777}</style></head><body>
-<h1>Vibe Camera</h1><small>Cập nhật / Updated: 2026-11-25</small>
-<h2>Tiếng Việt – Chính sách quyền riêng tư</h2>
-<p>Vibe Camera xử lý ảnh hoàn toàn trên thiết bị của bạn. Chúng tôi không thu thập, lưu trữ hay chia sẻ dữ liệu cá nhân, không có quảng cáo và không theo dõi.</p>
-<ul><li>Camera chỉ dùng khi bạn mở màn hình chụp.</li><li>Thư viện ảnh dùng để chọn ảnh cần chỉnh và lưu ảnh đã chỉnh.</li><li>Thống kê trong ứng dụng (số lần chụp, chuỗi ngày) chỉ lưu trên thiết bị.</li><li>Thanh toán gói Vibe PLUS do Apple xử lý; chúng tôi không nhận thông tin thẻ của bạn.</li></ul>
-<p>Liên hệ: ngthanhphong.life@gmail.com</p>
-<h2>English – Privacy Policy</h2>
-<p>Vibe Camera processes photos entirely on your device. We do not collect, store or share personal data, show ads or track you.</p>
-<ul><li>The camera is used only while the capture screen is open.</li><li>The photo library is used to pick photos to edit and to save your edits.</li><li>In-app stats (shutter count, streaks) stay on your device.</li><li>Vibe PLUS purchases are handled by Apple; we never receive your payment details.</li></ul>
-<p>Contact: ngthanhphong.life@gmail.com</p>
-</body></html>
+<title>Vibe Camera – Chính sách riêng tư / Privacy Policy</title><link rel="icon" href="icon.png"><link rel="stylesheet" href="style.css"></head>
+<body class="vi"><div class="wrap">
+<header><img class="logo" src="icon.png" alt="Vibe Camera"><h1>Vibe Camera</h1>
+<p class="tag" data-l="vi">Máy ảnh phim và chỉnh ảnh trên iPhone</p><p class="tag" data-l="en">Film camera and photo editor for iPhone</p>
+<nav><a href="support.html" >Hỗ trợ · Support</a><a href="privacy.html" class="on">Riêng tư · Privacy</a></nav>
+<div class="lang"><button id="bvi" class="on">Tiếng Việt</button><button id="ben">English</button></div></header>
+<section><div class="card gold"><b data-l="vi">Ảnh của bạn ở lại trên iPhone của bạn.</b><b data-l="en">Your photos stay on your iPhone.</b>
+<p data-l="vi">Vibe Camera xử lý ảnh hoàn toàn trên thiết bị. Chúng tôi không thu thập, lưu trữ hay chia sẻ dữ liệu cá nhân, không có quảng cáo và không theo dõi.</p>
+<p data-l="en">Vibe Camera processes photos entirely on your device. We do not collect, store or share personal data, show ads or track you.</p></div></section>
+<section><h2 data-l="vi">Cách app dùng quyền</h2><h2 data-l="en">How permissions are used</h2>
+<div class="card" data-l="vi"><ul style="margin:0"><li><b style="display:inline">Camera:</b> chỉ khi bạn mở màn hình chụp.</li><li><b style="display:inline">Thư viện ảnh:</b> chọn ảnh để chỉnh và lưu ảnh đã chỉnh.</li><li><b style="display:inline">Làm đẹp:</b> nhận diện có sẵn của iOS, chạy trên máy, không gửi đi đâu.</li><li><b style="display:inline">Thống kê:</b> chỉ lưu trên thiết bị.</li></ul></div>
+<div class="card" data-l="en"><ul style="margin:0"><li><b style="display:inline">Camera:</b> only while the capture screen is open.</li><li><b style="display:inline">Photo library:</b> pick photos to edit and save your edits.</li><li><b style="display:inline">Retouch:</b> on-device iOS recognition, nothing is sent anywhere.</li><li><b style="display:inline">Stats:</b> stay on your device.</li></ul></div></section>
+<section><h2 data-l="vi">Thanh toán · Liên hệ</h2><h2 data-l="en">Payments · Contact</h2>
+<div class="card"><p style="margin:0" data-l="vi">Vibe PLUS là một lần mua do Apple xử lý, chúng tôi không nhận thông tin thẻ. Liên hệ: ngthanhphong.life@gmail.com · <a href="support.html">Hỗ trợ</a></p><p style="margin:0" data-l="en">Vibe PLUS is a one-time purchase handled by Apple; we never receive card details. Contact: ngthanhphong.life@gmail.com · <a href="support.html">Support</a></p></div></section>
+<footer>© 2026 Nguyễn Thanh Phong · <a href="mailto:ngthanhphong.life@gmail.com">ngthanhphong.life@gmail.com</a></footer></div>
+<script>
+(function(){var b=document.body,v=document.getElementById("bvi"),e=document.getElementById("ben");
+function set(l){b.className=l;v.className=l=="vi"?"on":"";e.className=l=="en"?"on":"";document.documentElement.lang=l;try{localStorage.setItem("l",l)}catch(x){}}
+v.onclick=function(){set("vi")};e.onclick=function(){set("en")};
+var s=null;try{s=localStorage.getItem("l")}catch(x){}
+set(s||((navigator.language||"vi").slice(0,2)=="vi"?"vi":"en"));})();
+</script></body></html>

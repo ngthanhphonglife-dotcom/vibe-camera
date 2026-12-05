@@ -203,8 +203,9 @@ if SUBMIT:
         sub = (call("POST", "/v1/reviewSubmissions", {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"},
                "relationships": {"app": {"data": {"type": "apps", "id": APP}}}}}) or {}).get("data")
     if sub:
-        call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
+        it = call("POST", "/v1/reviewSubmissionItems", {"data": {"type": "reviewSubmissionItems", "relationships": {
             "reviewSubmission": {"data": {"type": "reviewSubmissions", "id": sub["id"]}},
-            "appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}}, ok=(200, 201, 409))
+            "appStoreVersion": {"data": {"type": "appStoreVersions", "id": vid}}}}})
+        print("  item", "ok" if it else "LỖI")
         r = call("PATCH", f"/v1/reviewSubmissions/{sub['id']}", {"data": {"type": "reviewSubmissions", "id": sub["id"], "attributes": {"submitted": True}}})
         print("  NỘP DUYỆT", "THÀNH CÔNG" if r else "LỖI (xem log ở trên)")
