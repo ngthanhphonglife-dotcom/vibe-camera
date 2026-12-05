@@ -200,7 +200,7 @@ struct EditorView: View {
 
     private var toolBar: some View {
         HStack {
-            ForEach(Tool.allCases) { t in
+            ForEach(Tool.allCases.filter { $0 != .advanced }) { t in
                 Button { tool = t } label: {
                     VStack(spacing: 3) {
                         Image(systemName: t.icon).font(.system(size: 18)).frame(height: 24)
@@ -312,14 +312,12 @@ struct FilterPanel: View {
 struct AdjustPanel: View {
     @ObservedObject private var loc = Loc.shared
     @ObservedObject var model: EditorModel
+    // Rút gọn: chỉ giữ những thông số người dùng phổ thông cần.
     static let items: [(String, String, ClosedRange<Double>)] = [
-        ("Phơi sáng", "exposure", -100...100), ("Độ sáng", "brightness", -100...100),
-        ("Tương phản", "contrast", -100...100), ("Vùng sáng", "highlights", -100...100),
-        ("Vùng tối", "shadows", -100...100), ("Bão hòa", "saturation", -100...100),
-        ("Nhiệt độ màu", "warmth", -100...100), ("Sắc thái", "tint", -100...100),
-        ("Độ nét", "sharpness", 0...100), ("Chi tiết vùng giữa", "clarity", -100...100),
-        ("Tỏa sáng", "glow", 0...100), ("Phai màu", "fade", 0...100),
-        ("Viền tối", "vignette", -100...100), ("Hạt phim", "grain", 0...100)
+        ("Độ sáng", "brightness", -100...100), ("Tương phản", "contrast", -100...100),
+        ("Bão hòa", "saturation", -100...100), ("Nhiệt độ màu", "warmth", -100...100),
+        ("Vùng sáng", "highlights", -100...100), ("Vùng tối", "shadows", -100...100),
+        ("Độ nét", "sharpness", 0...100)
     ]
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
