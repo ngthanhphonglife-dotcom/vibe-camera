@@ -3,11 +3,8 @@ import os, time, json, hashlib, jwt, requests
 
 APP_ID = "6838788968"
 GROUP_NAME = "Vibe Plus"
-SUBS = [  # productId, tên, chu kỳ, giá VND
-    ("com.ngthanhphonglife.vibe.plus.monthly", "Vibe Plus Monthly", "ONE_MONTH", 19000),
-    ("com.ngthanhphonglife.vibe.plus.yearly", "Vibe Plus Yearly", "ONE_YEAR", 99000),
-]
-LIFETIME = ("com.ngthanhphonglife.vibe.plus.lifetime", "Vibe Plus Lifetime", 199000)
+SUBS = []  # không còn bán gói đăng ký
+LIFETIME = ("com.ngthanhphonglife.vibe.plus.lifetime", "Vibe Plus Lifetime", 19000)
 SHOT = os.path.join(os.path.dirname(__file__), "review_plus.png")
 LOC = {
     "vi": ("Vibe PLUS", "Mở khóa toàn bộ máy ảnh phim và bộ lọc."),

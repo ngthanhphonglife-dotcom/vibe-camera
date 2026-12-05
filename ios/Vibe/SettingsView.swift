@@ -127,7 +127,7 @@ struct SettingsView: View {
             .padding(18)
             .background(LinearGradient(colors: [Color.goldLight.opacity(0.9), Color.white], startPoint: .topLeading, endPoint: .bottomTrailing))
             HStack {
-                Text(plus.isPlus ? L("Bạn đang là thành viên PLUS", "You're a PLUS member") : L("Gói tháng · năm · trọn đời", "Monthly · yearly · lifetime")).font(.system(size: 14))
+                Text(plus.isPlus ? L("Bạn đang là thành viên PLUS", "You're a PLUS member") : L("Mua một lần 19.000đ, dùng trọn đời", "One-time purchase, yours for life")).font(.system(size: 14))
                 Spacer()
                 Text(plus.isPlus ? L("QUẢN LÝ", "MANAGE") : L("XEM GÓI", "SEE PLANS")).font(.system(size: 10, weight: .bold, design: .monospaced)).foregroundStyle(Color.gold)
                 Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.gold)

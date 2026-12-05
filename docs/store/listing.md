@@ -30,7 +30,7 @@ PRIVATE BY DESIGN
 • Everything runs on your iPhone. No uploads, no ads, no tracking.
 
 VIBE PLUS (optional)
-Unlock extra film cameras with a monthly, yearly or lifetime plan. Subscriptions renew automatically unless cancelled at least 24 hours before the period ends; manage them in your Apple ID settings.
+Unlock extra film cameras with a single one-time purchase (Vibe PLUS Lifetime, 19,000 VND). No subscription, no renewals.
 
 ## Tiếng Việt (vi)
 **Name:** Vibe Camera
@@ -60,7 +60,7 @@ RIÊNG TƯ
 • Mọi thứ chạy ngay trên iPhone. Không tải ảnh lên, không quảng cáo, không theo dõi.
 
 VIBE PLUS (tùy chọn)
-Mở khóa thêm máy phim bằng gói tháng, năm hoặc trọn đời. Gói đăng ký tự gia hạn trừ khi hủy trước ít nhất 24 giờ khi hết kỳ; quản lý trong cài đặt Apple ID.
+Mở khóa thêm máy phim bằng một lần mua duy nhất (Vibe PLUS trọn đời, 19.000đ). Không đăng ký, không tự gia hạn.
 
 ## Điền trong App Store Connect
 - Privacy Policy URL: trang `privacy.html` (xem docs/privacy.html), Support URL: cùng trang hoặc email.

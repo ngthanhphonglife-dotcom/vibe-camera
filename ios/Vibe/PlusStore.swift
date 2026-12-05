@@ -7,7 +7,9 @@ final class PlusStore: ObservableObject {
     static let monthly = "com.ngthanhphonglife.vibe.plus.monthly"
     static let yearly = "com.ngthanhphonglife.vibe.plus.yearly"
     static let lifetime = "com.ngthanhphonglife.vibe.plus.lifetime"
-    static let ids = [monthly, yearly, lifetime]
+    /// Chỉ bán một gói trọn đời. Gói tháng/năm cũ vẫn được công nhận nếu ai đó đã mua.
+    static let ids = [lifetime]
+    static let entitlementIDs = [monthly, yearly, lifetime]
 
     /// Đọc nhanh ở mọi luồng (lưu đệm).
     static var isPlusCached: Bool { UserDefaults.standard.bool(forKey: "plus.active") }
@@ -43,7 +45,7 @@ final class PlusStore: ObservableObject {
     func refresh() async {
         var active = false
         for await r in Transaction.currentEntitlements {
-            if case .verified(let t) = r, t.revocationDate == nil, PlusStore.ids.contains(t.productID) {
+            if case .verified(let t) = r, t.revocationDate == nil, PlusStore.entitlementIDs.contains(t.productID) {
                 if let exp = t.expirationDate, exp < Date() { continue }
                 active = true
             }
@@ -95,7 +97,7 @@ struct PlusView: View {
     @Environment(\.dismiss) private var dismiss
     @ObservedObject private var store = PlusStore.shared
     @ObservedObject private var loc = Loc.shared
-    @State private var selected = PlusStore.yearly
+    @State private var selected = PlusStore.lifetime
     @State private var manage = false
     @State private var showPrivacy = false
 
@@ -131,7 +133,7 @@ struct PlusView: View {
 
                     if store.isPlus {
                         Button { manage = true } label: {
-                            Text(L("Quản lý gói đăng ký", "Manage subscription"))
+                            Text(L("Cảm ơn bạn đã ủng hộ Vibe ♥", "Thank you for supporting Vibe ♥"))
                                 .font(.system(size: 16, weight: .bold)).frame(maxWidth: .infinity).frame(height: 52)
                                 .background(Color.gold, in: RoundedRectangle(cornerRadius: 14)).foregroundStyle(Color.black)
                         }
@@ -180,8 +182,8 @@ struct PlusView: View {
                     }
                     .font(.system(size: 13, weight: .semibold)).foregroundStyle(Color.ink)
 
-                    Text(L("Gói tháng và năm tự gia hạn, có thể hủy bất cứ lúc nào trong Cài đặt → Apple ID → Đăng ký. Tiền được trừ vào tài khoản Apple khi xác nhận mua. Gói trọn đời chỉ trả một lần.",
-                           "Monthly and yearly plans renew automatically and can be cancelled anytime in Settings → Apple ID → Subscriptions. Payment is charged to your Apple ID at confirmation. Lifetime is a one-time purchase."))
+                    Text(L("Trả một lần, dùng mãi mãi, không tự gia hạn. Tiền được trừ vào tài khoản Apple khi xác nhận mua. Dùng chung được trên các thiết bị cùng Apple ID bằng nút Khôi phục.",
+                           "One-time payment, yours forever, no renewals. Payment is charged to your Apple ID at confirmation. Use Restore to unlock on your other devices with the same Apple ID."))
                         .font(.system(size: 11)).foregroundStyle(.secondary).multilineTextAlignment(.center)
                         .padding(.bottom, 30)
                 }
