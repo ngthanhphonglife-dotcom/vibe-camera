@@ -145,17 +145,23 @@ call("PATCH", f"/v1/apps/{APP}", {"data": {"type": "apps", "id": APP, "attribute
 # ---- 5. giá: miễn phí
 step("price")
 sched = call("GET", f"/v1/apps/{APP}/appPriceSchedule", ok=(200, 404))
-if not (sched and sched.get("data")):
+have_price = False
+if sched and sched.get("data"):
+    mp = call("GET", f"/v1/appPriceSchedules/{sched['data']['id']}/manualPrices", ok=(200, 404)) or {}
+    have_price = bool(mp.get("data"))
+    print("  manual prices:", len(mp.get("data", [])))
+if not have_price:
     pts = all_pages(f"/v1/apps/{APP}/appPricePoints?filter[territory]=USA&limit=200")
+    print("  price points:", len(pts), [p["attributes"].get("customerPrice") for p in pts[:3]])
     free = next((p for p in pts if float(p["attributes"].get("customerPrice") or 0) == 0), None)
     if free:
-        call("POST", "/v1/appPriceSchedules", {"data": {"type": "appPriceSchedules", "relationships": {
+        r = call("POST", "/v1/appPriceSchedules", {"data": {"type": "appPriceSchedules", "relationships": {
             "app": {"data": {"type": "apps", "id": APP}}, "baseTerritory": {"data": {"type": "territories", "id": "USA"}},
             "manualPrices": {"data": [{"type": "appPrices", "id": "${p}"}]}}},
             "included": [{"type": "appPrices", "id": "${p}", "attributes": {"startDate": None}, "relationships": {"appPricePoint": {"data": {"type": "appPricePoints", "id": free["id"]}}}}]})
-        print("  đặt giá miễn phí")
-else:
-    print("  đã có lịch giá")
+        print("  đặt giá miễn phí", "ok" if r else "LỖI")
+    else:
+        print("  không thấy mức giá 0")
 
 # ---- 6. thông tin cho người duyệt
 step("review detail")

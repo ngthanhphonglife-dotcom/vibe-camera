@@ -23,7 +23,7 @@ def call(method, path, body=None, ok=(200, 201, 204)):
     r = requests.request(method, BASE + path, headers={"Authorization": "Bearer " + token(), "Content-Type": "application/json"},
                          data=json.dumps(body) if body is not None else None)
     if r.status_code not in ok:
-        print("!!", method, path, r.status_code, r.text[:800])
+        print("!!", method, path, r.status_code, r.text[:4000])
         return None
     return r.json() if r.text else {}
 
