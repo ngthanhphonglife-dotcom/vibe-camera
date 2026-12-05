@@ -8,7 +8,7 @@ APP = A.APP_ID
 VERSION = open(os.path.join(os.path.dirname(__file__), "..", "VERSION")).read().strip()
 SUBMIT = os.environ.get("SUBMIT", "") == "1"
 PRIVACY = os.environ.get("PRIVACY_URL", "").strip()
-SUPPORT = os.environ.get("SUPPORT_URL", "").strip() or PRIVACY
+SUPPORT = os.environ.get("SUPPORT_URL", "").strip() or (PRIVACY.rsplit("/", 1)[0] + "/support.html" if PRIVACY else "")
 EMAIL = os.environ.get("CONTACT_EMAIL", "ngthanhphong.life@gmail.com")
 PHONE = os.environ.get("CONTACT_PHONE", "").strip()
 FIRST = os.environ.get("CONTACT_FIRST", "Phong")
