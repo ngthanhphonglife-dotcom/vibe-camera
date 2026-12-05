@@ -9,7 +9,7 @@ final class EditorModel: ObservableObject {
             // Đang kéo vùng cắt: ảnh xem trước không đổi, khỏi render lại
             if cropEditing {
                 var a = state, b = oldValue
-                a.cropX = 0; a.cropY = 0; b.cropX = 0; b.cropY = 0
+                a.cropX = 0; a.cropY = 0; a.cropZoom = 1; b.cropX = 0; b.cropY = 0; b.cropZoom = 1
                 if a == b { return }
             }
             scheduleRender()
@@ -56,8 +56,9 @@ final class EditorModel: ObservableObject {
         token += 1
         let tok = token
         var st = state
-        if cropEditing && st.aspect.ratio != nil {
+        if cropEditing && (st.aspect.ratio != nil || st.cropZoom > 1.001) {
             st.aspect = .original
+            st.cropZoom = 1
             st.frame = .none
             st.stampOn = false
             st.text.text = ""

@@ -190,6 +190,7 @@ struct EditState: Equatable {
     var aspect: CropAspect = .original
     var cropX = 0.5
     var cropY = 0.5
+    var cropZoom = 1.0
     var auto = false
     var text = TextOverlay()
 }

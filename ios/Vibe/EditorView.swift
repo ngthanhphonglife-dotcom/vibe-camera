@@ -161,8 +161,8 @@ struct EditorView: View {
                 Image(uiImage: img)
                     .resizable().scaledToFit()
                     .overlay {
-                        if model.cropEditing, !model.showOriginal, let r = model.state.aspect.ratio {
-                            CropOverlay(model: model, ratio: r)
+                        if model.cropEditing, !model.showOriginal, (model.state.aspect.ratio != nil || model.state.cropZoom > 1.001) {
+                            CropOverlay(model: model, ratio: model.state.aspect.ratio)
                         }
                     }
                     .clipShape(RoundedRectangle(cornerRadius: 4))
@@ -419,14 +419,13 @@ struct CropPanel: View {
                 HStack {
                     ForEach(CropAspect.allCases) { a in
                         Chip(title: a.title.uppercased(), on: model.state.aspect == a) {
-                            model.state.aspect = a; model.state.cropX = 0.5; model.state.cropY = 0.5; model.commit()
+                            model.state.aspect = a; model.state.cropX = 0.5; model.state.cropY = 0.5; model.state.cropZoom = 1; model.commit()
                         }
                     }
                 }
             }
-            if model.state.aspect.ratio != nil {
-                Text(tr("Kéo khung trên ảnh để chọn vùng cắt")).font(.system(size: 12)).foregroundStyle(.secondary)
-            }
+            Text(tr("Kéo khung để chọn vùng cắt, chụm hai ngón hoặc dùng thanh Thu phóng để zoom")).font(.system(size: 12)).foregroundStyle(.secondary)
+            ParamSlider(title: "Thu phóng", value: Binding(get: { model.state.cropZoom * 100 }, set: { model.state.cropZoom = max(1, $0 / 100) }), range: 100...500, onCommit: { model.commit() })
             Text(tr("XOAY & LẬT")).font(.system(size: 10, weight: .semibold, design: .monospaced)).foregroundStyle(.secondary)
             HStack(spacing: 10) {
                 toolButton("rotate.left", "Trái 90°") { model.state.rotation = (model.state.rotation + 3) % 4; model.commit() }
@@ -538,18 +537,21 @@ struct ExportSheet: View {
 }
 
 
-/// Khung cắt kéo được: phần ngoài khung làm tối, có lưới 3x3.
+/// Khung cắt kéo được và zoom được: phần ngoài khung làm tối, có lưới 3x3.
 struct CropOverlay: View {
     @ObservedObject var model: EditorModel
-    let ratio: Double
+    let ratio: Double?
     @State private var start: (Double, Double)? = nil
+    @State private var zoomStart: Double? = nil
 
     var body: some View {
         GeometryReader { g in
             let W = g.size.width, H = g.size.height
-            let fitW = W / H > ratio
-            let cw = fitW ? H * ratio : W
-            let ch = fitW ? H : W / ratio
+            let r = ratio ?? (W / H)
+            let zoom = max(1, min(6, model.state.cropZoom))
+            let fitW = W / H > r
+            let cw = (fitW ? H * r : W) / zoom
+            let ch = (fitW ? H : W / r) / zoom
             let x = (W - cw) * model.state.cropX
             let y = (H - ch) * model.state.cropY
             ZStack(alignment: .topLeading) {
@@ -581,6 +583,16 @@ struct CropOverlay: View {
                         model.state.cropY = min(1, max(0, s.1 + dy))
                     }
                     .onEnded { _ in start = nil; model.commit() }
+            )
+            .simultaneousGesture(
+                MagnificationGesture()
+                    .onChanged { m in
+                        if zoomStart == nil { zoomStart = model.state.cropZoom }
+                        guard let z0 = zoomStart else { return }
+                        // chụm ra = zoom vào vùng nhỏ hơn
+                        model.state.cropZoom = min(6, max(1, z0 * Double(m)))
+                    }
+                    .onEnded { _ in zoomStart = nil; model.commit() }
             )
         }
     }

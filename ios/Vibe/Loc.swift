@@ -109,6 +109,8 @@ private let en: [String: String] = [
     "đèn đêm": "Neon night",
     "dùng 1 lần": "Disposable",
     "mơ màng": "Dreamy",
+    "thu phóng": "Zoom",
+    "kéo khung để chọn vùng cắt, chụm hai ngón hoặc dùng thanh thu phóng để zoom": "Drag the frame to choose the crop; pinch or use the Zoom slider",
     "tỉ lệ khung": "ASPECT RATIO",
     "xoay & lật": "ROTATE & FLIP",
     "kiểu chữ": "FONT",

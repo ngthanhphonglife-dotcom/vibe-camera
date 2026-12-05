@@ -222,10 +222,12 @@ enum FilterEngine {
         if s.flipH {
             img = normalize(img.transformed(by: CGAffineTransform(scaleX: -1, y: 1)))
         }
-        if let ratio = s.aspect.ratio {
+        let zoom = max(1, min(6, s.cropZoom))
+        if let ratio = s.aspect.ratio ?? (zoom > 1.001 ? Double(img.extent.width / img.extent.height) : nil) {
             let w = img.extent.width, h = img.extent.height
             var cw = w, ch = h
             if w / h > ratio { cw = h * ratio } else { ch = w / ratio }
+            cw /= CGFloat(zoom); ch /= CGFloat(zoom)
             let cx = min(1, max(0, s.cropX)), cy = min(1, max(0, s.cropY))
             let rect = CGRect(x: ((w - cw) * cx).rounded(), y: ((h - ch) * (1 - cy)).rounded(), width: cw.rounded(), height: ch.rounded())
             img = normalize(img.cropped(to: rect))
