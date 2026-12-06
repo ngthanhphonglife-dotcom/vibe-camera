@@ -393,8 +393,12 @@ enum Souvenir {
         let starP = wobble(starPts(CGPoint(x: r.maxX - sw * 0.22, y: r.minY + sh * 0.53), sw * 0.11), closed: true, amp: 1.5, rng: &rng)
         sticker(c, path: starP, photo: nil, fillColor: goldLight, border: 12)
         // 5. nhãn chữ
-        let font = hand(sw * 0.06)
-        let tsz = (caption as NSString).size(withAttributes: [.font: font])
+        var font = hand(sw * 0.06)
+        var tsz = (caption as NSString).size(withAttributes: [.font: font])
+        if tsz.width > sw * 0.42 {   // chữ dài thì thu nhỏ cho vừa nhãn
+            font = hand(max(sw * 0.03, sw * 0.06 * sw * 0.42 / tsz.width))
+            tsz = (caption as NSString).size(withAttributes: [.font: font])
+        }
         let tw = min(sw * 0.5, tsz.width + sw * 0.08), th = tsz.height + sw * 0.04
         let tc = CGPoint(x: r.maxX - sw * 0.27, y: r.minY + sh * 0.75)
         c.saveGState()
