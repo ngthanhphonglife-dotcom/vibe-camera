@@ -518,14 +518,14 @@ struct SouvenirView: View {
                         }
                     }.padding(.horizontal, 16)
                 }
-                HStack(spacing: 8) {
+                HStack(spacing: 6) {
                     chip(L("Vẽ tay", "Hand-drawn"), icon: "pencil.and.scribble", on: opts.drawn, lock: false) { opts.drawn.toggle() }
-                    chip(opts.format.title, icon: opts.format == .post ? "rectangle.portrait" : "iphone", on: false, lock: false) {
+                    chip(opts.format == .post ? "4:5" : "9:16", icon: opts.format == .post ? "rectangle.portrait" : "iphone", on: false, lock: false) {
                         opts.format = opts.format == .post ? .story : .post
                     }
                     Spacer(minLength: 0)
                     ForEach(Souvenir.backgrounds.indices, id: \.self) { i in
-                        Circle().fill(Color(uiColor: Souvenir.backgrounds[i])).frame(width: 24, height: 24)
+                        Circle().fill(Color(uiColor: Souvenir.backgrounds[i])).frame(width: 22, height: 22)
                             .overlay(Circle().stroke(opts.bg == i ? Color.gold : Color.black.opacity(0.15), lineWidth: opts.bg == i ? 2.5 : 1))
                             .onTapGesture { opts.bg = i; Haptics.tap(.light) }
                     }
