@@ -170,9 +170,25 @@ if not have_price:
 # ---- 6. thông tin cho người duyệt
 step("review detail")
 if PHONE:
-    notes = ("Vibe Camera works fully offline: camera and photo library are used only on device. No account is needed. "
-             "Vibe PLUS is a single optional one-time purchase (non-consumable) that unlocks extra film cameras; all other features are free. "
-             "Retouch tools use on-device Apple Vision; nothing is uploaded.")
+    notes = (
+        "1) SCREEN RECORDING: attached to this submission (recorded on a physical iPhone running the latest iOS). It starts from launching the app and shows: "
+        "taking a photo with a film look, picking a photo, editing (filters, crop, text, retouch), saving, and the Vibe PLUS purchase / restore screen. "
+        "The app has NO account registration, login or account deletion, and NO user-generated content or social features.\n\n"
+        "2) PURPOSE AND AUDIENCE: Vibe Camera is a film-style camera and simple photo editor for everyday iPhone users (especially people who like a "
+        "soft film look). It solves the problem of getting a nice look quickly without complicated editing apps: one tap on a film filter, easy crop, text, and free "
+        "on-device retouch tools (skin smoothing, face and body reshape, background blur or replace, small object removal).\n\n"
+        "3) HOW TO USE: No setup, login or sample files are needed. Allow Camera access to shoot, or tap the photo button to pick an image from the library. "
+        "Main features: the camera screen (choose a film camera at the bottom), the editor (tabs: Filter, Retouch, Adjust, Film, Crop, Text) and the Vibe PLUS screen "
+        "(Settings > Vibe PLUS). For retouch, use a photo with a clear face; body and background tools need a person visible from shoulders to feet.\n\n"
+        "4) EXTERNAL SERVICES: None. All processing runs on the device. The app uses only Apple frameworks: AVFoundation (camera), Core Image (filters), "
+        "Vision (on-device face, body and person segmentation for retouch) and StoreKit 2 (the in-app purchase handled by Apple). "
+        "No servers, no analytics, no ads, no AI cloud services, no data leaves the device.\n\n"
+        "5) REGIONS: The app and its features are identical in all regions. The interface is available in Vietnamese and English.\n\n"
+        "6) REGULATED INDUSTRY / THIRD-PARTY MATERIAL: Not applicable. The app is not in a regulated industry and includes no third-party protected material "
+        "(all filters, icons and artwork are original).\n\n"
+        "IN-APP PURCHASE: Vibe PLUS Lifetime (non-consumable, com.ngthanhphonglife.vibe.plus.lifetime) unlocks extra film cameras. Everything else is free. "
+        "The purchase is submitted together with this app version."
+    )
     attrs = {"contactFirstName": FIRST, "contactLastName": LAST, "contactPhone": PHONE, "contactEmail": EMAIL, "demoAccountRequired": False, "notes": notes}
     cur = call("GET", f"/v1/appStoreVersions/{vid}/appStoreReviewDetail", ok=(200, 404))
     if cur and cur.get("data"):
