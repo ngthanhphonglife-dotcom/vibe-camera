@@ -456,24 +456,31 @@ struct KitBar: View {
     }
 }
 
-/// 3 ảnh mẫu (đồ ăn, thú cưng, ngoài trời) dựng theo màu của từng máy.
+/// Ảnh mẫu theo từng máy. Ảnh riêng của máy đặt tên "cam_<id>_1.jpg" ... "cam_<id>_3.jpg" trong thư mục Samples;
+/// máy chưa có ảnh riêng thì dùng ảnh chung (thứ tự khác nhau cho mỗi máy).
 enum KitSamples {
-    static let items: [(file: String, vi: String, en: String)] = [
-        ("sample_food", "Đồ ăn", "Food"), ("sample_pet", "Thú cưng", "Pets"), ("sample_outdoor", "Ngoài trời", "Outdoors")
-    ]
-    private static let sources: [CIImage] = items.compactMap { it in
-        guard let u = Bundle.main.url(forResource: it.file, withExtension: "jpg"),
-              let img = UIImage(contentsOfFile: u.path)?.prepared(maxSide: 420), let cg = img.cgImage else { return nil }
-        return CIImage(cgImage: cg)
-    }
+    static let pool = ["sample_food", "sample_pet", "sample_outdoor"]
     private static var cache: [String: [UIImage]] = [:]
     private static let lock = NSLock()
+
+    private static func load(_ name: String) -> CIImage? {
+        guard let u = Bundle.main.url(forResource: name, withExtension: "jpg"),
+              let img = UIImage(contentsOfFile: u.path)?.prepared(maxSide: 1200), let cg = img.cgImage else { return nil }
+        return CIImage(cgImage: cg)
+    }
+
+    static func files(for b: CamBody) -> [String] {
+        let own = (1...3).map { "cam_\(b.id)_\($0)" }.filter { Bundle.main.url(forResource: $0, withExtension: "jpg") != nil }
+        if !own.isEmpty { return own }
+        let k = Kit.bodies.firstIndex(of: b) ?? 0
+        return (0..<pool.count).map { pool[($0 + k) % pool.count] }
+    }
 
     static func images(for b: CamBody) -> [UIImage] {
         lock.lock(); if let c = cache[b.id] { lock.unlock(); return c }; lock.unlock()
         var st = Kit.state(b, Kit.lenses[0], Kit.film(b.film))
         st.stampOn = false
-        let out = sources.compactMap { FilterEngine.final(source: $0, state: st) }
+        let out = files(for: b).compactMap { load($0) }.compactMap { FilterEngine.final(source: $0, state: st) }
         lock.lock(); cache[b.id] = out; lock.unlock()
         return out
     }
@@ -483,6 +490,8 @@ struct KitPicker: View {
     @ObservedObject private var loc = Loc.shared
     @ObservedObject var kit = KitStore.shared
     @State private var samples: [UIImage] = []
+    @State private var page = 0
+    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 12) {
@@ -493,25 +502,34 @@ struct KitPicker: View {
                 Text(kit.body.name).font(.system(size: 20, weight: .bold, design: .serif)).foregroundStyle(Color.goldLight)
                 Text(L(kit.body.note.0, kit.body.note.1)).font(.system(size: 11)).foregroundStyle(.white.opacity(0.55))
             }
-            // Ảnh mẫu theo màu của máy đang chọn
-            HStack(spacing: 8) {
-                ForEach(Array(KitSamples.items.enumerated()), id: \.offset) { i, it in
-                    VStack(spacing: 4) {
-                        ZStack {
-                            RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.06))
-                            if i < samples.count {
-                                Image(uiImage: samples[i]).resizable().scaledToFill()
-                                    .transition(.opacity)
-                            }
+            .padding(.bottom, -4)
+            // Ảnh mẫu lớn, vuốt ngang, theo màu của máy đang chọn
+            TabView(selection: $page) {
+                ForEach(0..<max(samples.count, 1), id: \.self) { i in
+                    ZStack {
+                        RoundedRectangle(cornerRadius: 12).fill(Color.white.opacity(0.05))
+                        if i < samples.count {
+                            Image(uiImage: samples[i]).resizable().scaledToFit()
+                                .clipShape(RoundedRectangle(cornerRadius: 10))
+                                .shadow(color: .black.opacity(0.5), radius: 8, y: 4)
+                                .transition(.opacity)
+                        } else {
+                            ProgressView().tint(.white)
                         }
-                        .aspectRatio(kit.body.square ? 1 : 1.5, contentMode: .fit)
-                        .clipShape(RoundedRectangle(cornerRadius: 6))
-                        Text(L(it.vi, it.en)).font(.system(size: 9, weight: .medium, design: .monospaced)).tracking(1)
-                            .foregroundStyle(.white.opacity(0.5))
                     }
+                    .padding(.horizontal, 16)
+                    .tag(i)
                 }
             }
-            .padding(.horizontal, 16)
+            .tabViewStyle(.page(indexDisplayMode: .always))
+            .frame(height: 290)
+            .overlay(alignment: .bottomLeading) {
+                Text("\(kit.body.name) · \(min(page + 1, max(samples.count, 1)))/\(max(samples.count, 1))")
+                    .font(.system(size: 10, weight: .semibold, design: .monospaced)).tracking(1)
+                    .padding(.horizontal, 8).padding(.vertical, 4)
+                    .background(.black.opacity(0.55), in: Capsule()).foregroundStyle(Color.goldLight)
+                    .padding(.leading, 26).padding(.bottom, 30)
+            }
             .animation(.easeOut(duration: 0.25), value: samples.count)
             ScrollView {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 14) {
@@ -519,9 +537,14 @@ struct KitPicker: View {
                 }
                 .padding(.horizontal, 16).padding(.bottom, 8)
             }
-            Text(L("Mỗi máy có màu riêng · khung ngắm đổi ngay · ✦ = Vibe PLUS", "Each camera has its own look · ✦ = Vibe PLUS"))
-                .font(.system(size: 10, design: .monospaced)).foregroundStyle(.white.opacity(0.45))
-                .padding(.bottom, 8)
+            Button { Haptics.tap(.rigid); dismiss() } label: {
+                Text(L("Chụp với \(kit.body.name)", "Shoot with \(kit.body.name)") + (kit.locked ? "  ✦" : ""))
+                    .font(.system(size: 16, weight: .bold))
+                    .frame(maxWidth: .infinity).frame(height: 50)
+                    .background(Color.gold, in: RoundedRectangle(cornerRadius: 14))
+                    .foregroundStyle(Color.black)
+            }
+            .padding(.horizontal, 16).padding(.bottom, 8)
         }
         .background(Color(white: 0.07).ignoresSafeArea())
         .preferredColorScheme(.dark)
@@ -533,7 +556,7 @@ struct KitPicker: View {
         let b = kit.body
         DispatchQueue.global(qos: .userInitiated).async {
             let imgs = KitSamples.images(for: b)
-            DispatchQueue.main.async { if b.id == kit.bodyID { samples = imgs } }
+            DispatchQueue.main.async { if b.id == kit.bodyID { samples = imgs; page = 0 } }
         }
     }
 
