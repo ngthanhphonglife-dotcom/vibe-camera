@@ -200,6 +200,26 @@ if PHONE:
 else:
     print("  THIẾU số điện thoại liên hệ (CONTACT_PHONE)")
 
+# ---- 6b. video quay màn hình đính kèm cho người duyệt
+step("review attachment")
+vp = os.path.join(ROOT, "docs/store/review.mp4")
+cur = call("GET", f"/v1/appStoreVersions/{vid}/appStoreReviewDetail", ok=(200, 404))
+if os.path.exists(vp) and cur and cur.get("data"):
+    rid = cur["data"]["id"]
+    olds = all_pages(f"/v1/appStoreReviewDetails/{rid}/appStoreReviewAttachments")
+    if any(o["attributes"].get("fileName") == "Vibe_Camera_App_Review.mp4" and o["attributes"].get("assetDeliveryState", {}).get("state") == "COMPLETE" for o in olds):
+        print("  đã có video")
+    else:
+        data = open(vp, "rb").read()
+        j = call("POST", "/v1/appStoreReviewAttachments", {"data": {"type": "appStoreReviewAttachments", "attributes": {"fileName": "Vibe_Camera_App_Review.mp4", "fileSize": len(data)},
+                  "relationships": {"appStoreReviewDetail": {"data": {"type": "appStoreReviewDetails", "id": rid}}}}})
+        if j:
+            aid = j["data"]["id"]
+            for op in j["data"]["attributes"]["uploadOperations"]:
+                requests.request(op["method"], op["url"], headers={h["name"]: h["value"] for h in op["requestHeaders"]}, data=data[op["offset"]: op["offset"] + op["length"]])
+            r = call("PATCH", f"/v1/appStoreReviewAttachments/{aid}", {"data": {"type": "appStoreReviewAttachments", "id": aid, "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}}})
+            print("  đã tải video", "ok" if r else "LỖI")
+
 # ---- 7. gói mua trong app
 step("in-app purchase")
 iaps = {x["attributes"]["productId"]: x for x in all_pages(f"/v1/apps/{APP}/inAppPurchasesV2?limit=200")}
@@ -223,8 +243,17 @@ print("\n".join(" - " + m for m in miss) or "  đủ")
 if SUBMIT:
     step("nộp duyệt")
     if miss: sys.exit("chưa nộp vì còn thiếu: " + "; ".join(miss))
-    subs = all_pages(f"/v1/apps/{APP}/reviewSubmissions?filter[state]=READY_FOR_REVIEW,WAITING_FOR_REVIEW,IN_REVIEW,UNRESOLVED_ISSUES&limit=20")
-    sub = next((s for s in subs if s["attributes"]["state"] == "READY_FOR_REVIEW"), None)
+    subs = all_pages(f"/v1/apps/{APP}/reviewSubmissions?filter[state]=READY_FOR_REVIEW,UNRESOLVED_ISSUES&limit=20")
+    for s_ in subs: print("  submission", s_["id"], s_["attributes"]["state"])
+    unres = next((x for x in subs if x["attributes"]["state"] == "UNRESOLVED_ISSUES"), None)
+    if unres:
+        items = all_pages(f"/v1/reviewSubmissions/{unres['id']}/items")
+        for it in items:
+            call("PATCH", f"/v1/reviewSubmissionItems/{it['id']}", {"data": {"type": "reviewSubmissionItems", "id": it["id"], "attributes": {"resolved": True}}})
+        r = call("PATCH", f"/v1/reviewSubmissions/{unres['id']}", {"data": {"type": "reviewSubmissions", "id": unres["id"], "attributes": {"submitted": True}}})
+        print("  NỘP LẠI", "THÀNH CÔNG" if r else "LỖI (xem log ở trên)")
+        sys.exit(0)
+    sub = next((x for x in subs if x["attributes"]["state"] == "READY_FOR_REVIEW"), None)
     if not sub:
         sub = (call("POST", "/v1/reviewSubmissions", {"data": {"type": "reviewSubmissions", "attributes": {"platform": "IOS"},
                "relationships": {"app": {"data": {"type": "apps", "id": APP}}}}}) or {}).get("data")
