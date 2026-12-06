@@ -1,4 +1,5 @@
 import SwiftUI
+import CoreImage
 
 // MARK: - Bộ đồ nghề: Thân máy + Ống kính + Phim
 
@@ -455,9 +456,33 @@ struct KitBar: View {
     }
 }
 
+/// 3 ảnh mẫu (đồ ăn, thú cưng, ngoài trời) dựng theo màu của từng máy.
+enum KitSamples {
+    static let items: [(file: String, vi: String, en: String)] = [
+        ("sample_food", "Đồ ăn", "Food"), ("sample_pet", "Thú cưng", "Pets"), ("sample_outdoor", "Ngoài trời", "Outdoors")
+    ]
+    private static let sources: [CIImage] = items.compactMap { it in
+        guard let u = Bundle.main.url(forResource: it.file, withExtension: "jpg"),
+              let img = UIImage(contentsOfFile: u.path)?.prepared(maxSide: 420), let cg = img.cgImage else { return nil }
+        return CIImage(cgImage: cg)
+    }
+    private static var cache: [String: [UIImage]] = [:]
+    private static let lock = NSLock()
+
+    static func images(for b: CamBody) -> [UIImage] {
+        lock.lock(); if let c = cache[b.id] { lock.unlock(); return c }; lock.unlock()
+        var st = Kit.state(b, Kit.lenses[0], Kit.film(b.film))
+        st.stampOn = false
+        let out = sources.compactMap { FilterEngine.final(source: $0, state: st) }
+        lock.lock(); cache[b.id] = out; lock.unlock()
+        return out
+    }
+}
+
 struct KitPicker: View {
     @ObservedObject private var loc = Loc.shared
     @ObservedObject var kit = KitStore.shared
+    @State private var samples: [UIImage] = []
 
     var body: some View {
         VStack(spacing: 12) {
@@ -466,7 +491,28 @@ struct KitPicker: View {
                 Text(L("CHỌN MÁY ẢNH", "CHOOSE A CAMERA")).font(.system(size: 10, weight: .semibold, design: .monospaced)).tracking(2)
                     .foregroundStyle(.white.opacity(0.5))
                 Text(kit.body.name).font(.system(size: 20, weight: .bold, design: .serif)).foregroundStyle(Color.goldLight)
+                Text(L(kit.body.note.0, kit.body.note.1)).font(.system(size: 11)).foregroundStyle(.white.opacity(0.55))
             }
+            // Ảnh mẫu theo màu của máy đang chọn
+            HStack(spacing: 8) {
+                ForEach(Array(KitSamples.items.enumerated()), id: \.offset) { i, it in
+                    VStack(spacing: 4) {
+                        ZStack {
+                            RoundedRectangle(cornerRadius: 6).fill(Color.white.opacity(0.06))
+                            if i < samples.count {
+                                Image(uiImage: samples[i]).resizable().scaledToFill()
+                                    .transition(.opacity)
+                            }
+                        }
+                        .aspectRatio(kit.body.square ? 1 : 1.5, contentMode: .fit)
+                        .clipShape(RoundedRectangle(cornerRadius: 6))
+                        Text(L(it.vi, it.en)).font(.system(size: 9, weight: .medium, design: .monospaced)).tracking(1)
+                            .foregroundStyle(.white.opacity(0.5))
+                    }
+                }
+            }
+            .padding(.horizontal, 16)
+            .animation(.easeOut(duration: 0.25), value: samples.count)
             ScrollView {
                 LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 14) {
                     ForEach(Kit.bodies) { b in item(b) }
@@ -479,6 +525,16 @@ struct KitPicker: View {
         }
         .background(Color(white: 0.07).ignoresSafeArea())
         .preferredColorScheme(.dark)
+        .onAppear { loadSamples() }
+        .onChange(of: kit.bodyID) { _, _ in loadSamples() }
+    }
+
+    private func loadSamples() {
+        let b = kit.body
+        DispatchQueue.global(qos: .userInitiated).async {
+            let imgs = KitSamples.images(for: b)
+            DispatchQueue.main.async { if b.id == kit.bodyID { samples = imgs } }
+        }
     }
 
     private func item(_ b: CamBody) -> some View {

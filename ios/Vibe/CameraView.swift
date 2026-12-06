@@ -85,8 +85,8 @@ struct CameraView: View {
         .onChange(of: kit.code) { _, _ in syncKit() }
         .sheet(isPresented: $kitOpen) {
             KitPicker()
-                .presentationDetents([.fraction(0.55), .large])
-                .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.55)))
+                .presentationDetents([.fraction(0.64), .large])
+                .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.64)))
         }
         .onChange(of: pickItem) { _, item in
             guard let item = item else { return }
