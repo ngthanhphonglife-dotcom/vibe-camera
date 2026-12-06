@@ -207,8 +207,9 @@ enum Souvenir {
     }
 
     private static func sparkle(_ c: CGPoint, _ r: CGFloat, color: UIColor, rng: inout RNG) {
-        for a in stride(from: 0.0, to: Double.pi * 2, by: Double.pi / 4) {
-            let len = (Int(a / (Double.pi / 4)) % 2 == 0) ? r : r * 0.55
+        for i in 0..<8 {
+            let a = CGFloat(i) * .pi / 4
+            let len = i % 2 == 0 ? r : r * 0.55
             sketchStroke([CGPoint(x: c.x + cos(a) * len * 0.35, y: c.y + sin(a) * len * 0.35),
                           CGPoint(x: c.x + cos(a) * len, y: c.y + sin(a) * len)],
                          closed: false, color: color, width: 4, amp: 1, rng: &rng)
