@@ -37,6 +37,13 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
     private var photoHandler: ((UIImage) -> Void)?
     private var busy = false
     var livePreset: String = "none"
+    private let liveLock = NSLock()
+    private var _liveState: EditState?
+    /// Trạng thái màu của bộ đồ nghề (máy + ống kính + phim) để xem trước trực tiếp.
+    var liveState: EditState? {
+        get { liveLock.lock(); defer { liveLock.unlock() }; return _liveState }
+        set { liveLock.lock(); _liveState = newValue; liveLock.unlock() }
+    }
     private var frontCamera = false
 
     func start() {
@@ -382,8 +389,8 @@ final class CameraService: NSObject, ObservableObject, AVCaptureVideoDataOutputS
             let k = 1000 / m
             ci = ci.transformed(by: CGAffineTransform(scaleX: k, y: k))
         }
-        var st = EditState()
-        st.presetID = livePreset
+        var st = liveState ?? EditState()
+        if liveState == nil { st.presetID = livePreset }
         var out = FilterEngine.render(FilterEngine.normalize(ci), state: st)
         frameCount += 1
         if histogramOn && frameCount % 4 == 0 { computeHistogram(out) }

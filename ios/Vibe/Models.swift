@@ -81,7 +81,7 @@ enum Presets {
             .filter { $0.id == "none" || !hidden.contains($0.id) }
     }
 
-    static func find(_ id: String) -> Preset { all.first(where: { $0.id == id }) ?? all[0] }
+    static func find(_ id: String) -> Preset { all.first(where: { $0.id == id }) ?? Kit.preset(id) ?? all[0] }
 }
 
 enum FrameStyle: String, CaseIterable, Identifiable {

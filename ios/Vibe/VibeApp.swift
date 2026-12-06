@@ -42,12 +42,20 @@ struct EditorSession: Identifiable {
     var model: EditorModel? = nil
 }
 
+struct SouvenirSession: Identifiable {
+    let id = UUID()
+    let image: UIImage
+    var kind: SouvenirKind = .stamp
+}
+
 enum Route: Identifiable {
     case camera
     case pick(EditorSession)
     case editor(EditorSession)
+    case souvenir(SouvenirSession)
     var id: String {
         switch self {
+        case .souvenir(let s): return "souv" + s.id.uuidString
         case .camera: return "camera"
         case .pick(let s): return "pick" + s.id.uuidString
         case .editor(let s): return s.id.uuidString
@@ -61,6 +69,7 @@ struct HomeView: View {
     @State private var settingsOpen = false
     @State private var plusOpen = false
     @State private var pickerItem: PhotosPickerItem?
+    @State private var souvenirItem: PhotosPickerItem?
 
     var body: some View {
         ZStack {
@@ -93,6 +102,11 @@ struct HomeView: View {
                     bigCard(icon: "photo.on.rectangle", title: "Chọn từ thư viện", sub: "Chỉnh sửa ảnh có sẵn", dark: false)
                 }
                 .buttonStyle(TactileStyle(scale: 0.97))
+                PhotosPicker(selection: $souvenirItem, matching: .images) {
+                    bigCard(icon: "seal", title: L("Đồ lưu niệm", "Souvenirs"),
+                            sub: L("Tem thư, vé, sticker, polaroid vẽ tay", "Hand-drawn stamps, tickets, stickers"), dark: false)
+                }
+                .buttonStyle(TactileStyle(scale: 0.97))
                 Spacer()
                 Text("\(L("Phiên bản", "Version")) \(Bundle.main.infoDictionary?["CFBundleShortVersionString"] as? String ?? "")")
                     .font(.system(size: 11, design: .monospaced)).foregroundStyle(.secondary)
@@ -113,6 +127,8 @@ struct HomeView: View {
                 CameraPickView(image: s.image, presetID: s.presetID, stamp: s.stamp,
                                onRetake: { route = .camera },
                                onEdit: { m in route = .editor(EditorSession(image: s.image, presetID: s.presetID, stamp: s.stamp, model: m)) })
+            case .souvenir(let s):
+                SouvenirView(photo: s.image, kind: s.kind, onClose: { route = nil })
             case .editor(let s):
                 if let m = s.model {
                     EditorView(model: m, onClose: { route = nil })
@@ -130,11 +146,26 @@ struct HomeView: View {
                 if args.contains("-vi") { Loc.shared.lang = "vi" }
                 if args.contains("-settings") { settingsOpen = true; return }
                 if args.contains("-plus") { plusOpen = true; return }
+                if let a = args.first(where: { $0.hasPrefix("-souvenir=") }) {
+                    var img = DemoSupport.sampleImage()
+                    if let b = args.first(where: { $0.hasPrefix("-image=") }), let u = UIImage(contentsOfFile: String(b.dropFirst(7))) { img = u }
+                    route = .souvenir(SouvenirSession(image: img, kind: SouvenirKind(rawValue: String(a.dropFirst(10))) ?? .stamp)); return
+                }
                 var demoImg = DemoSupport.sampleImage()
                 if let a = args.first(where: { $0.hasPrefix("-image=") }),
                    let u = UIImage(contentsOfFile: String(a.dropFirst(7))) { demoImg = u }
                 let sess = EditorSession(image: demoImg, presetID: String(preset), stamp: args.contains("-stamp"))
                 route = args.contains("-cam") ? .camera : (args.contains("-pick") ? .pick(sess) : .editor(sess))
+            }
+        }
+        .onChange(of: souvenirItem) { _, item in
+            guard let item = item else { return }
+            Task {
+                if let data = try? await item.loadTransferable(type: Data.self), let img = UIImage(data: data) {
+                    try? await Task.sleep(nanoseconds: 450_000_000)
+                    route = .souvenir(SouvenirSession(image: img.prepared(maxSide: 3000)))
+                }
+                souvenirItem = nil
             }
         }
         .onChange(of: pickerItem) { _, item in

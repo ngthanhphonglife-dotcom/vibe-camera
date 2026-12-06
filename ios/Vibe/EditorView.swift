@@ -528,6 +528,8 @@ struct ExportSheet: View {
     @State private var saved = false
     @State private var failed = false
     @State private var sharing = false
+    @State private var souvenir = false
+    var allowSouvenir = true
 
     var body: some View {
         VStack(spacing: 16) {
@@ -557,6 +559,15 @@ struct ExportSheet: View {
                     .background(Color(white: 0.94), in: RoundedRectangle(cornerRadius: 14))
                     .foregroundStyle(Color.ink)
             }
+            if allowSouvenir {
+                Button { souvenir = true } label: {
+                    Label(L("Làm đồ lưu niệm", "Make a souvenir"), systemImage: "seal")
+                        .font(.system(size: 15, weight: .semibold))
+                        .frame(maxWidth: .infinity).frame(height: 46)
+                        .background(Color.ink, in: RoundedRectangle(cornerRadius: 14))
+                        .foregroundStyle(Color.goldLight)
+                }
+            }
             if failed {
                 Text(tr("Chưa lưu được. Hãy cho phép Vibe thêm ảnh trong Cài đặt → Vibe → Ảnh."))
                     .font(.system(size: 12)).foregroundStyle(.red).multilineTextAlignment(.center)
@@ -566,6 +577,7 @@ struct ExportSheet: View {
         .padding(.horizontal, 20)
         .presentationDetents([.large])
         .sheet(isPresented: $sharing) { ShareSheet(items: [item.image]) }
+        .fullScreenCover(isPresented: $souvenir) { SouvenirView(photo: item.image, onClose: { souvenir = false }) }
     }
 }
 

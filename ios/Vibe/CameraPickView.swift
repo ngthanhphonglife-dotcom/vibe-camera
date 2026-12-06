@@ -12,6 +12,7 @@ struct VirtualCamera: Identifiable, Equatable {
     var forceStamp = false
 
     func apply(to s: inout EditState, userStamp: Bool) {
+        if s.applyKit(presetID, userStamp: userStamp) { return }
         s.presetID = presetID
         s.presetAmount = 1
         s.frame = frame
@@ -27,7 +28,7 @@ struct VirtualCamera: Identifiable, Equatable {
         VirtualCamera(id: "c200", name: "Vibe 200", code: "ISO 200", presetID: "f200"),
         VirtualCamera(id: "roll", name: "Cuộn phim", code: "35MM", presetID: "film", frame: .film),
         VirtualCamera(id: "instant", name: "Lấy ngay", code: "INSTANT", presetID: "polar", frame: .polaroid),
-        VirtualCamera(id: "vivid", name: "Rực rỡ", code: "VIVID 100", presetID: "vivid"),
+        VirtualCamera(id: "vivid", name: "Rực rỡ", code: "VIVID", presetID: "vivid"),
         VirtualCamera(id: "sunny", name: "Tươi sáng", code: "SUNNY", presetID: "bright"),
         VirtualCamera(id: "leak", name: "Rò sáng", code: "LEAK", presetID: "warm", leak: 70, leakStyle: 3),
         VirtualCamera(id: "cool", name: "Lạnh", code: "COOL 160", presetID: "cool"),
@@ -87,7 +88,10 @@ struct CameraPickView: View {
         self.onEdit = onEdit
         var list = VirtualCamera.available
         var first = list[0].id
-        if let match = list.first(where: { $0.presetID == presetID }) {
+        if presetID.hasPrefix("kit:"), let (b, l, f) = Kit.decode(presetID) {
+            list.insert(VirtualCamera(id: "live", name: f.name, code: "\(b.name) · \(l.name)", presetID: presetID), at: 0)
+            first = "live"
+        } else if let match = list.first(where: { $0.presetID == presetID }) {
             first = match.id
         } else if presetID != "none" {
             let p = Presets.find(presetID)

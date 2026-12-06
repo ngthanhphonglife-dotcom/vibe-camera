@@ -53,6 +53,7 @@ final class EditorModel: ObservableObject {
         var s = EditState()
         s.presetID = presetID
         s.stampOn = stamp
+        s.applyKit(presetID, userStamp: stamp)
         state = s
         history = [s]
         scheduleRender()

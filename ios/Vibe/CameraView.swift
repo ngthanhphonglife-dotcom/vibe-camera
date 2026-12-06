@@ -43,6 +43,9 @@ struct CameraView: View {
     @State private var pickItem: PhotosPickerItem?
     @State private var zebra = false
     @State private var peaking = false
+    @ObservedObject private var kit = KitStore.shared
+    @State private var kitTab: KitTab? = nil
+    @State private var newRoll = false
 
     enum ProTab { case ev, focus, wb, shutter, iso }
 
@@ -55,7 +58,7 @@ struct CameraView: View {
             VStack(spacing: 10) {
                 topPlate
                 viewfinder
-                styleRibbon
+                KitBar { kitTab = $0 }
                 proBar
                 bottomDeck
             }
@@ -64,6 +67,8 @@ struct CameraView: View {
         .preferredColorScheme(.light)
         .onAppear {
             cam.start()
+            syncKit()
+            if let t = DemoSupport.kitTab { kitTab = t }
             cam.histogramOn = showHist
             Haptics.tap(.light)
             withAnimation(.easeOut(duration: 0.6).delay(0.25)) { iris = 1 }
@@ -77,12 +82,18 @@ struct CameraView: View {
         }) { SettingsView() }
         .sheet(isPresented: $showPlus) { PlusView() }
         .onChange(of: presetID) { _, v in cam.livePreset = v }
+        .onChange(of: kit.code) { _, _ in syncKit() }
+        .sheet(item: $kitTab) { t in
+            KitPicker(tab: t)
+                .presentationDetents([.fraction(0.55), .large])
+                .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.55)))
+        }
         .onChange(of: pickItem) { _, item in
             guard let item = item else { return }
             Task {
                 if let data = try? await item.loadTransferable(type: Data.self), let img = UIImage(data: data) {
                     try? await Task.sleep(nanoseconds: 450_000_000)
-                    onCapture(img.prepared(maxSide: 4096), presetID, stamp)
+                    onCapture(img.prepared(maxSide: 4096), kit.code, stamp)
                 }
                 pickItem = nil
             }
@@ -264,6 +275,7 @@ struct CameraView: View {
                         HistogramView(values: cam.histogram).padding(10)
                     }
                     Spacer()
+                    rollCounter.padding(10)
                 }
                 Spacer()
                 if cam.lensOptions.count > 1 { lensRow.padding(.bottom, 10) }
@@ -497,8 +509,32 @@ struct CameraView: View {
         .padding(.top, 14).padding(.bottom, 28)
     }
 
+    /// Bộ đếm cuộn phim (còn bao nhiêu kiểu).
+    private var rollCounter: some View {
+        VStack(alignment: .trailing, spacing: 2) {
+            Text(String(format: "%02d", kit.left))
+                .font(.system(size: 15, weight: .bold, design: .monospaced))
+                .foregroundStyle(Color(white: 0.15))
+                .padding(.horizontal, 7).padding(.vertical, 2)
+                .background(LinearGradient(colors: [Color(white: 0.92), Color(white: 0.72)], startPoint: .top, endPoint: .bottom),
+                            in: RoundedRectangle(cornerRadius: 4))
+            if newRoll {
+                Text(L("Đã lắp cuộn mới", "New roll loaded"))
+                    .font(.system(size: 10, weight: .semibold, design: .monospaced))
+                    .foregroundStyle(Color.goldLight)
+                    .transition(.opacity)
+            }
+        }
+    }
+
+    /// Đưa bộ đồ nghề vào khung ngắm (máy khung vuông thì tự chuyển 1:1).
+    private func syncKit() {
+        cam.liveState = kit.state
+        if kit.body.square { ratio = .r11 } else if ratio == .r11 { ratio = .r34 }
+    }
+
     private func shoot() {
-        if Presets.isLocked(presetID) { showPlus = true; return }
+        if kit.locked { showPlus = true; return }
         shooting = true
         Task {
             if timer > 0 {
@@ -517,8 +553,12 @@ struct CameraView: View {
                 shooting = false
                 let out = ratio.crop(img)
                 CameraView.lastShot = out
-                AppStats.shared.recordShot(preset: presetID)
-                onCapture(out, presetID, stamp)
+                AppStats.shared.recordShot(preset: kit.filmID)
+                if kit.shot() {
+                    withAnimation { newRoll = true }
+                    DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { withAnimation { newRoll = false } }
+                }
+                onCapture(out, kit.code, stamp)
             }
         }
     }
