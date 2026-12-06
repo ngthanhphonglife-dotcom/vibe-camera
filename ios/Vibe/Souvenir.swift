@@ -85,7 +85,7 @@ enum Souvenir {
             .applyingFilter("CIColorPosterize", parameters: ["inputLevels": 8])
         let lines = ci.applyingFilter("CILineOverlay", parameters: [
             "inputNRNoiseLevel": 0.06, "inputNRSharpness": 0.7,
-            "inputEdgeIntensity": 1.1, "inputThreshold": 0.12, "inputContrast": 40
+            "inputEdgeIntensity": 0.9, "inputThreshold": 0.2, "inputContrast": 30
         ])
         let out = lines.composited(over: base).cropped(to: ext)
         guard let res = ctx.createCGImage(out, from: ext) else { return img }
@@ -279,7 +279,7 @@ enum Souvenir {
              color: gold, center: CGPoint(x: r.midX, y: pr.maxY + (r.maxY - pr.maxY) * 0.74), kern: 3, maxWidth: sw)
         c.restoreGState()
         // dấu bưu điện
-        let pc = CGPoint(x: r.maxX - sw * 0.04, y: r.minY + sh * 0.12)
+        let pc = CGPoint(x: r.maxX - sw * 0.16, y: r.minY + sh * 0.1)
         let pm = (dark ? goldLight : ink).withAlphaComponent(0.78)
         c.saveGState()
         c.translateBy(x: pc.x, y: pc.y); c.rotate(by: -0.22); c.translateBy(x: -pc.x, y: -pc.y)
@@ -291,8 +291,8 @@ enum Souvenir {
         for i in 0..<4 {
             let yy = pc.y - sw * 0.09 + CGFloat(i) * sw * 0.06
             var pts: [CGPoint] = []
-            for k in 0...16 {
-                let xx = pc.x + sw * 0.24 + CGFloat(k) * sw * 0.03
+            for k in 0...12 {
+                let xx = pc.x + sw * 0.2 + CGFloat(k) * sw * 0.014
                 pts.append(CGPoint(x: xx, y: yy + sin(CGFloat(k) * 0.9) * sw * 0.014))
             }
             sketchStroke(pts, closed: false, color: pm, width: 3, amp: 1, rng: &rng)
@@ -570,7 +570,7 @@ struct SouvenirView: View {
         Button { Haptics.tap(.light); action() } label: {
             HStack(spacing: 5) {
                 Image(systemName: icon).font(.system(size: 12, weight: .semibold))
-                Text(t).font(.system(size: 13, weight: .semibold))
+                Text(t).font(.system(size: 13, weight: .semibold)).lineLimit(1).fixedSize()
                 if lock { Text("✦").font(.system(size: 11, weight: .bold)).foregroundStyle(on ? Color.black : Color.gold) }
             }
             .padding(.horizontal, 12).frame(height: 36)

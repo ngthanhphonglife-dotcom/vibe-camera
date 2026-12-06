@@ -54,22 +54,10 @@ struct FilmStock: Identifiable, Equatable {
     static func == (a: FilmStock, b: FilmStock) -> Bool { a.id == b.id }
 }
 
-private func iso(_ v: Int) -> Double {
-    switch v {
-    case ..<100: return 4
-    case ..<200: return 8
-    case ..<400: return 12
-    case ..<800: return 18
-    case ..<1600: return 26
-    case ..<3200: return 34
-    default: return 44
-    }
-}
-
 private func F(_ id: String, _ name: String, _ isoV: Int, _ g: FilmGroup, _ band: Color, _ d: [String: Double],
                mono: Bool = false, sepia: Bool = false, s: [Double] = [0, 0, 0], h: [Double] = [0, 0, 0], free: Bool = false) -> FilmStock {
     var dd = d
-    dd["grain"] = (dd["grain"] ?? 0) + iso(isoV)
+    dd["grain"] = 0   // không thêm hạt
     return FilmStock(preset: Preset(id: "fs:" + id, name: name, d: A(dd), mono: mono, sepia: sepia, shadowTone: s, highlightTone: h),
                      iso: isoV, group: g, band: band, plus: !free)
 }
@@ -81,8 +69,8 @@ enum Kit {
     static let bodies: [CamBody] = [
         CamBody(id: "range", name: "Classic R", note: ("Máy ngắm trực tiếp, trong trẻo", "Rangefinder, clean"), shape: .range,
                 d: A(["vignette": 6, "contrast": 3])),
-        CamBody(id: "half", name: "Half 35", note: ("Nửa khung, hạt mịn", "Half frame, fine grain"), shape: .half,
-                d: A(["grain": 6, "vignette": 10, "fade": 4])),
+        CamBody(id: "half", name: "Half 35", note: ("Nửa khung, mềm nhẹ", "Half frame, gentle"), shape: .half,
+                d: A(["vignette": 10, "fade": 4])),
         CamBody(id: "compact", name: "Pocket", note: ("Máy du lịch, đèn flash gắt", "Point & shoot, hard flash"), shape: .compact,
                 d: A(["contrast": 8, "vignette": 14, "saturation": 4]), forceStamp: false),
         CamBody(id: "slr", name: "SLR One", note: ("Máy cơ, sắc nét", "Manual SLR, crisp"), shape: .slr,
@@ -94,7 +82,7 @@ enum Kit {
         CamBody(id: "box", name: "Box 120", note: ("Hộp gỗ cổ, mềm và tối góc", "Old box camera, soft corners"), shape: .box,
                 d: A(["vignette": 34, "clarity": -16, "fade": 8]), square: true, plus: true),
         CamBody(id: "snap", name: "Snap 27", note: ("Máy dùng một lần, rò sáng", "Disposable, light leaks"), shape: .snap,
-                d: A(["leak": 32, "vignette": 22, "glow": 10, "grain": 10]), leakStyle: 2, forceStamp: true, plus: true),
+                d: A(["leak": 32, "vignette": 22, "glow": 10]), leakStyle: 2, forceStamp: true, plus: true),
     ]
 
     // 10 ống kính
