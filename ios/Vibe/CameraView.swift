@@ -44,7 +44,7 @@ struct CameraView: View {
     @State private var zebra = false
     @State private var peaking = false
     @ObservedObject private var kit = KitStore.shared
-    @State private var kitTab: KitTab? = nil
+    @State private var kitOpen = false
     @State private var newRoll = false
 
     enum ProTab { case ev, focus, wb, shutter, iso }
@@ -58,7 +58,7 @@ struct CameraView: View {
             VStack(spacing: 10) {
                 topPlate
                 viewfinder
-                KitBar { kitTab = $0 }
+                KitBar { kitOpen = true }
                 proBar
                 bottomDeck
             }
@@ -68,7 +68,7 @@ struct CameraView: View {
         .onAppear {
             cam.start()
             syncKit()
-            if let t = DemoSupport.kitTab { kitTab = t }
+            if DemoSupport.kitOpen { kitOpen = true }
             cam.histogramOn = showHist
             Haptics.tap(.light)
             withAnimation(.easeOut(duration: 0.6).delay(0.25)) { iris = 1 }
@@ -83,8 +83,8 @@ struct CameraView: View {
         .sheet(isPresented: $showPlus) { PlusView() }
         .onChange(of: presetID) { _, v in cam.livePreset = v }
         .onChange(of: kit.code) { _, _ in syncKit() }
-        .sheet(item: $kitTab) { t in
-            KitPicker(tab: t)
+        .sheet(isPresented: $kitOpen) {
+            KitPicker()
                 .presentationDetents([.fraction(0.55), .large])
                 .presentationBackgroundInteraction(.enabled(upThrough: .fraction(0.55)))
         }
@@ -553,7 +553,7 @@ struct CameraView: View {
                 shooting = false
                 let out = ratio.crop(img)
                 CameraView.lastShot = out
-                AppStats.shared.recordShot(preset: kit.filmID)
+                AppStats.shared.recordShot(preset: kit.body.film)
                 if kit.shot() {
                     withAnimation { newRoll = true }
                     DispatchQueue.main.asyncAfter(deadline: .now() + 2.5) { withAnimation { newRoll = false } }

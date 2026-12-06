@@ -9,6 +9,8 @@ struct CamBody: Identifiable, Equatable {
     let name: String
     let note: (String, String)
     let shape: BodyShape
+    let film: String          // bộ lọc gắn liền với máy
+    var tone: Color? = nil    // màu thân máy khi vẽ
     var d = Adjustments()
     var frame: FrameStyle = .none
     var square = false
@@ -65,24 +67,44 @@ private func F(_ id: String, _ name: String, _ isoV: Int, _ g: FilmGroup, _ band
 private func rgb(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r / 255, green: g / 255, blue: b / 255) }
 
 enum Kit {
-    // 8 thân máy (tên chung, không mô phỏng thương hiệu nào)
+    // 18 máy ảnh, mỗi máy có sẵn bộ lọc riêng (tên chung, không mô phỏng thương hiệu nào)
     static let bodies: [CamBody] = [
-        CamBody(id: "range", name: "Classic R", note: ("Máy ngắm trực tiếp, trong trẻo", "Rangefinder, clean"), shape: .range,
-                d: A(["vignette": 6, "contrast": 3])),
-        CamBody(id: "half", name: "Half 35", note: ("Nửa khung, mềm nhẹ", "Half frame, gentle"), shape: .half,
+        CamBody(id: "range", name: "Classic R", note: ("Ấm, trong trẻo", "Warm and clean"), shape: .range, film: "fs:day200",
+                d: A(["vignette": 6])),
+        CamBody(id: "half", name: "Half 35", note: ("Vàng mật ong", "Honey gold"), shape: .half, film: "fs:honey",
                 d: A(["vignette": 10, "fade": 4])),
-        CamBody(id: "compact", name: "Pocket", note: ("Máy du lịch, đèn flash gắt", "Point & shoot, hard flash"), shape: .compact,
-                d: A(["contrast": 8, "vignette": 14, "saturation": 4]), forceStamp: false),
-        CamBody(id: "slr", name: "SLR One", note: ("Máy cơ, sắc nét", "Manual SLR, crisp"), shape: .slr,
-                d: A(["clarity": 10, "sharpness": 10]), plus: true),
-        CamBody(id: "tlr", name: "Twin 6x6", note: ("Hai ống kính, khung vuông", "Twin lens, square"), shape: .tlr,
-                d: A(["vignette": 16, "clarity": -6, "fade": 6]), square: true, plus: true),
-        CamBody(id: "instant", name: "Instant", note: ("Ảnh lấy liền, viền trắng", "Instant print, white border"), shape: .instant,
-                d: A(["fade": 14, "warmth": 6, "contrast": -6, "glow": 8]), frame: .polaroid, plus: true),
-        CamBody(id: "box", name: "Box 120", note: ("Hộp gỗ cổ, mềm và tối góc", "Old box camera, soft corners"), shape: .box,
-                d: A(["vignette": 34, "clarity": -16, "fade": 8]), square: true, plus: true),
-        CamBody(id: "snap", name: "Snap 27", note: ("Máy dùng một lần, rò sáng", "Disposable, light leaks"), shape: .snap,
-                d: A(["leak": 32, "vignette": 22, "glow": 10]), leakStyle: 2, forceStamp: true, plus: true),
+        CamBody(id: "compact", name: "Pocket", note: ("Đèn flash, rực rỡ", "Flash, punchy"), shape: .compact, film: "fs:day400",
+                d: A(["contrast": 6, "vignette": 14])),
+        CamBody(id: "monor", name: "Mono R", note: ("Đen trắng cổ điển", "Classic black & white"), shape: .range, film: "fs:mono400",
+                tone: Color(white: 0.2), d: A(["vignette": 10])),
+        CamBody(id: "instant", name: "Instant", note: ("Ảnh lấy liền, viền trắng", "Instant print, white border"), shape: .instant, film: "fs:cream",
+                d: A(["glow": 8]), frame: .polaroid),
+        CamBody(id: "snap", name: "Snap 27", note: ("Dùng một lần, rò sáng", "Disposable, light leaks"), shape: .snap, film: "fs:sunset",
+                d: A(["leak": 30, "vignette": 18, "glow": 8]), leakStyle: 2, forceStamp: true),
+        CamBody(id: "slr", name: "SLR One", note: ("Phim dương, sắc nét", "Slide film, crisp"), shape: .slr, film: "fs:chr100",
+                d: A(["clarity": 8]), plus: true),
+        CamBody(id: "tlr", name: "Twin 6x6", note: ("Chân dung, khung vuông", "Portrait, square"), shape: .tlr, film: "fs:port",
+                d: A(["vignette": 14, "clarity": -6]), square: true, plus: true),
+        CamBody(id: "box", name: "Box 120", note: ("Nâu cổ, khung vuông", "Sepia, square"), shape: .box, film: "fs:sep",
+                d: A(["vignette": 30, "clarity": -14]), square: true, plus: true),
+        CamBody(id: "night", name: "Night Pocket", note: ("Đêm phố, ánh đèn", "City nights, neon glow"), shape: .compact, film: "fs:night8",
+                tone: Color(red: 0.16, green: 0.14, blue: 0.3), plus: true),
+        CamBody(id: "cine", name: "Cine R", note: ("Điện ảnh, ánh đèn vàng", "Cinema, tungsten light"), shape: .range, film: "fs:c500t",
+                tone: Color(white: 0.16), d: A(["vignette": 10]), plus: true),
+        CamBody(id: "pastel", name: "Pastel Half", note: ("Nhẹ nhàng, màu kẹo", "Soft candy tones"), shape: .half, film: "fs:pastel",
+                tone: Color(red: 0.93, green: 0.88, blue: 0.9), plus: true),
+        CamBody(id: "teal", name: "Teal SLR", note: ("Xanh cam điện ảnh", "Teal and orange"), shape: .slr, film: "fs:teal",
+                tone: Color(white: 0.18), plus: true),
+        CamBody(id: "velvet", name: "Velvet SLR", note: ("Màu đậm, tươi rói", "Deep, saturated color"), shape: .slr, film: "fs:velvet",
+                tone: Color(red: 0.55, green: 0.12, blue: 0.2), plus: true),
+        CamBody(id: "expired", name: "Old Pocket", note: ("Phim hết hạn, phai màu", "Expired film, faded"), shape: .compact, film: "fs:expired",
+                tone: Color(red: 0.72, green: 0.6, blue: 0.4), plus: true),
+        CamBody(id: "lomo", name: "Toy 35", note: ("Màu gắt, tối góc mạnh", "Bold color, heavy vignette"), shape: .compact, film: "fs:lomo",
+                tone: Color(red: 0.2, green: 0.45, blue: 0.6), plus: true),
+        CamBody(id: "ink", name: "Ink SLR", note: ("Đen trắng tương phản cao", "High-contrast mono"), shape: .slr, film: "fs:ink",
+                tone: Color(white: 0.1), plus: true),
+        CamBody(id: "peach", name: "Peach Instant", note: ("Hồng đào, viền trắng", "Peach tones, white border"), shape: .instant, film: "fs:peach",
+                tone: Color(red: 0.98, green: 0.84, blue: 0.8), frame: .polaroid, plus: true),
     ]
 
     // 10 ống kính
@@ -214,31 +236,32 @@ extension EditState {
     }
 }
 
-/// Lựa chọn hiện tại + bộ đếm cuộn phim (36 kiểu mỗi cuộn).
+/// Máy ảnh đang chọn + bộ đếm cuộn phim (36 kiểu mỗi cuộn).
 final class KitStore: ObservableObject {
     static let shared = KitStore()
     private let d = UserDefaults.standard
     static let rollSize = 36
 
-    @Published var bodyID: String { didSet { d.set(bodyID, forKey: "kit.body") } }
-    @Published var lensID: String { didSet { d.set(lensID, forKey: "kit.lens") } }
-    @Published var filmID: String { didSet { d.set(filmID, forKey: "kit.film") } }
+    @Published var bodyID: String {
+        didSet {
+            d.set(bodyID, forKey: "kit.body")
+            if bodyID != oldValue { left = KitStore.rollSize; d.set(left, forKey: "kit.left") }
+        }
+    }
     @Published var left: Int = KitStore.rollSize
     @Published var rolls: Int = 0
 
     private init() {
         bodyID = d.string(forKey: "kit.body") ?? "range"
-        lensID = d.string(forKey: "kit.lens") ?? "35"
-        filmID = d.string(forKey: "kit.film") ?? "fs:day200"
         left = d.object(forKey: "kit.left") as? Int ?? KitStore.rollSize
         rolls = d.integer(forKey: "kit.rolls")
     }
 
     var body: CamBody { Kit.body(bodyID) }
-    var lens: LensKit { Kit.lens(lensID) }
-    var film: FilmStock { Kit.film(filmID) }
+    var lens: LensKit { Kit.lenses[0] }
+    var film: FilmStock { Kit.film(body.film) }
     var code: String { Kit.code(body, lens, film) }
-    var locked: Bool { Kit.isLocked(body, lens, film) }
+    var locked: Bool { body.plus && !PlusStore.isPlusCached }
     var state: EditState { Kit.state(body, lens, film) }
 
     /// Trừ một kiểu; hết cuộn thì tự lắp cuộn mới. Trả về true nếu vừa lắp cuộn mới.
@@ -251,26 +274,19 @@ final class KitStore: ObservableObject {
         d.set(rolls, forKey: "kit.rolls")
         return fresh
     }
-
-    /// Đổi phim = lắp cuộn mới.
-    func loadFilm(_ id: String) {
-        guard id != filmID else { return }
-        filmID = id
-        left = KitStore.rollSize
-        d.set(left, forKey: "kit.left")
-    }
 }
 
 // MARK: - Hình vẽ đồ nghề (tự vẽ, phong cách Vibe)
 
 struct BodyIcon: View {
     let shape: BodyShape
+    var tone: Color? = nil
     var on = false
     var body: some View {
         Canvas { ctx, size in
             let w = size.width, h = size.height
             let ink = GraphicsContext.Shading.color(Color(white: 0.12))
-            let silver = GraphicsContext.Shading.linearGradient(Gradient(colors: [Color(white: 0.96), Color(white: 0.74)]),
+            let silver = tone.map { GraphicsContext.Shading.color($0) } ?? GraphicsContext.Shading.linearGradient(Gradient(colors: [Color(white: 0.96), Color(white: 0.74)]),
                                                                 startPoint: .zero, endPoint: CGPoint(x: 0, y: h))
             let gold = GraphicsContext.Shading.color(on ? Color.gold : Color(white: 0.55))
             func rr(_ r: CGRect, _ c: CGFloat) -> Path { Path(roundedRect: r, cornerRadius: c) }
@@ -406,89 +422,58 @@ struct FilmIcon: View {
     }
 }
 
-// MARK: - Thanh đồ nghề trên màn chụp + bảng chọn
-
-enum KitTab: Identifiable { case body, lens, film; var id: Self { self } }
+// MARK: - Nút chọn máy ảnh trên màn chụp + bảng chọn
 
 struct KitBar: View {
+    @ObservedObject private var loc = Loc.shared
     @ObservedObject var kit = KitStore.shared
-    let open: (KitTab) -> Void
+    let open: () -> Void
     var body: some View {
-        HStack(spacing: 6) {
-            slot("CAMERA", kit.body.name, locked: kit.body.plus) { BodyIcon(shape: kit.body.shape, on: true) } action: { open(.body) }
-            slot("LENS", kit.lens.name, locked: kit.lens.plus) { LensIcon(lens: kit.lens, on: true) } action: { open(.lens) }
-            slot("FILM", kit.film.name, locked: kit.film.plus) { FilmIcon(film: kit.film, on: true) } action: { open(.film) }
-        }
-        .padding(.horizontal, 14)
-    }
-
-    private func slot<I: View>(_ cap: String, _ value: String, locked: Bool, @ViewBuilder icon: () -> I, action: @escaping () -> Void) -> some View {
-        Button { Haptics.tap(.light); action() } label: {
-            VStack(spacing: 2) {
-                Text(cap).font(.system(size: 8, weight: .semibold, design: .monospaced)).tracking(1.4).foregroundStyle(.secondary)
-                HStack(spacing: 2) {
-                    if locked && !PlusStore.isPlusCached { Text("✦").font(.system(size: 9, weight: .bold)) }
-                    Text(value).font(.system(size: 11, weight: .bold)).lineLimit(1).minimumScaleFactor(0.7)
-                    Image(systemName: "chevron.down").font(.system(size: 7, weight: .bold))
+        Button { Haptics.tap(.light); open() } label: {
+            HStack(spacing: 12) {
+                BodyIcon(shape: kit.body.shape, tone: kit.body.tone, on: true).frame(width: 64, height: 40)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("CAMERA").font(.system(size: 8, weight: .semibold, design: .monospaced)).tracking(1.6).foregroundStyle(.secondary)
+                    HStack(spacing: 4) {
+                        if kit.locked { Text("✦").font(.system(size: 11, weight: .bold)) }
+                        Text(kit.body.name).font(.system(size: 15, weight: .bold))
+                    }
+                    .foregroundStyle(Color.gold)
+                    Text(L(kit.body.note.0, kit.body.note.1)).font(.system(size: 10)).foregroundStyle(.secondary).lineLimit(1)
                 }
-                .foregroundStyle(Color.gold)
-                icon().frame(height: 30)
+                Spacer(minLength: 4)
+                Text(L("Đổi máy", "Change")).font(.system(size: 11, weight: .semibold, design: .monospaced))
+                    .padding(.horizontal, 10).frame(height: 28)
+                    .background(Color.ink, in: Capsule()).foregroundStyle(Color.goldLight)
             }
-            .padding(.vertical, 5).frame(maxWidth: .infinity)
-            .background(Metal.face, in: RoundedRectangle(cornerRadius: 12))
-            .overlay(RoundedRectangle(cornerRadius: 12).stroke(Color.black.opacity(0.08), lineWidth: 1))
+            .padding(.horizontal, 12).padding(.vertical, 6)
+            .background(Metal.face, in: RoundedRectangle(cornerRadius: 14))
+            .overlay(RoundedRectangle(cornerRadius: 14).stroke(Color.black.opacity(0.08), lineWidth: 1))
         }
-        .buttonStyle(TactileStyle(scale: 0.95))
+        .buttonStyle(TactileStyle(scale: 0.97))
+        .padding(.horizontal, 14)
     }
 }
 
 struct KitPicker: View {
     @ObservedObject private var loc = Loc.shared
     @ObservedObject var kit = KitStore.shared
-    @State var tab: KitTab
-    @Environment(\.dismiss) private var dismiss
 
     var body: some View {
         VStack(spacing: 12) {
             Capsule().fill(Color.white.opacity(0.25)).frame(width: 40, height: 5).padding(.top, 8)
-            // Phiếu ghi bộ đang lắp
-            HStack(spacing: 0) {
-                cell("CAMERA", kit.body.name, .body)
-                cell("LENS", kit.lens.name, .lens)
-                cell("FILM", kit.film.name, .film)
+            VStack(spacing: 2) {
+                Text(L("CHỌN MÁY ẢNH", "CHOOSE A CAMERA")).font(.system(size: 10, weight: .semibold, design: .monospaced)).tracking(2)
+                    .foregroundStyle(.white.opacity(0.5))
+                Text(kit.body.name).font(.system(size: 20, weight: .bold, design: .serif)).foregroundStyle(Color.goldLight)
             }
-            .background(Color.white.opacity(0.05))
-            .overlay(RoundedRectangle(cornerRadius: 4).stroke(Color.white.opacity(0.14), lineWidth: 1))
-            .padding(.horizontal, 16)
-
             ScrollView {
-                switch tab {
-                case .body: grid(Kit.bodies.map { b in
-                    item(b.id, b.name, L(b.note.0, b.note.1), on: b.id == kit.bodyID, plus: b.plus) { BodyIcon(shape: b.shape, on: b.id == kit.bodyID) }
-                        action: { kit.bodyID = b.id }
-                })
-                case .lens: grid(Kit.lenses.map { l in
-                    item(l.id, l.name, L(l.note.0, l.note.1), on: l.id == kit.lensID, plus: l.plus) { LensIcon(lens: l, on: l.id == kit.lensID) }
-                        action: { kit.lensID = l.id }
-                })
-                case .film:
-                    VStack(alignment: .leading, spacing: 14) {
-                        ForEach(FilmGroup.allCases, id: \.self) { g in
-                            let list = Kit.allFilms.filter { $0.group == g }
-                            if !list.isEmpty {
-                                Text(g.title.uppercased())
-                                    .font(.system(size: 10, weight: .semibold, design: .monospaced)).tracking(1.6)
-                                    .foregroundStyle(.white.opacity(0.5)).padding(.horizontal, 16)
-                                grid(list.map { f in
-                                    item(f.id, f.name, f.group == .mine ? "LUT" : "ISO \(f.iso)", on: f.id == kit.filmID, plus: f.plus) { FilmIcon(film: f, on: f.id == kit.filmID) }
-                                        action: { kit.loadFilm(f.id) }
-                                }, columns: 4)
-                            }
-                        }
-                    }
+                LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: 3), spacing: 14) {
+                    ForEach(Kit.bodies) { b in item(b) }
                 }
+                .padding(.horizontal, 16).padding(.bottom, 8)
             }
-            Text(L("Khung ngắm đổi màu ngay khi bạn chọn · ✦ = Vibe PLUS", "The viewfinder updates as you pick · ✦ = Vibe PLUS"))
+            Text(L("Mỗi máy có màu riêng · khung ngắm đổi ngay · ✦ = Vibe PLUS", "Each camera has its own look · ✦ = Vibe PLUS"))
                 .font(.system(size: 10, design: .monospaced)).foregroundStyle(.white.opacity(0.45))
                 .padding(.bottom, 8)
         }
@@ -496,37 +481,17 @@ struct KitPicker: View {
         .preferredColorScheme(.dark)
     }
 
-    private func cell(_ cap: String, _ v: String, _ t: KitTab) -> some View {
-        Button { withAnimation(.easeOut(duration: 0.2)) { tab = t } } label: {
-            VStack(alignment: .leading, spacing: 6) {
-                Text(cap).font(.system(size: 9, weight: .medium, design: .monospaced)).tracking(2).foregroundStyle(.white.opacity(0.5))
-                Text(v).font(.system(size: 13, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
-                    .foregroundStyle(tab == t ? Color.goldLight : .white)
-            }
-            .padding(10).frame(maxWidth: .infinity, alignment: .leading)
-            .background(tab == t ? Color.white.opacity(0.08) : .clear)
-        }
-        .buttonStyle(.plain)
-    }
-
-    private func grid(_ views: [AnyView], columns: Int = 3) -> some View {
-        LazyVGrid(columns: Array(repeating: GridItem(.flexible(), spacing: 10), count: columns), spacing: 12) {
-            ForEach(views.indices, id: \.self) { views[$0] }
-        }
-        .padding(.horizontal, 16)
-    }
-
-    private func item<I: View>(_ id: String, _ name: String, _ sub: String, on: Bool, plus: Bool,
-                               @ViewBuilder icon: () -> I, action: @escaping () -> Void) -> AnyView {
-        AnyView(Button {
+    private func item(_ b: CamBody) -> some View {
+        let on = b.id == kit.bodyID
+        return Button {
             Haptics.tap(.rigid)
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { action() }
+            withAnimation(.spring(response: 0.3, dampingFraction: 0.7)) { kit.bodyID = b.id }
         } label: {
             VStack(spacing: 4) {
                 ZStack(alignment: .topTrailing) {
-                    icon().frame(height: 50).frame(maxWidth: .infinity)
-                        .opacity(on ? 1 : 0.55)
-                    if plus && !PlusStore.isPlusCached {
+                    BodyIcon(shape: b.shape, tone: b.tone, on: on).frame(height: 54).frame(maxWidth: .infinity)
+                        .opacity(on ? 1 : 0.7)
+                    if b.plus && !PlusStore.isPlusCached {
                         Image(systemName: "lock.fill").font(.system(size: 8, weight: .bold))
                             .frame(width: 16, height: 16).background(Color.gold, in: Circle()).foregroundStyle(.black)
                     }
@@ -534,12 +499,12 @@ struct KitPicker: View {
                 .padding(6)
                 .background(RoundedRectangle(cornerRadius: 10).fill(on ? Color.white.opacity(0.08) : .clear))
                 .overlay(RoundedRectangle(cornerRadius: 10).stroke(on ? Color.gold : .clear, lineWidth: 1.5))
-                Text(name).font(.system(size: 11, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
+                Text(b.name).font(.system(size: 12, weight: .semibold)).lineLimit(1).minimumScaleFactor(0.7)
                     .foregroundStyle(on ? Color.goldLight : .white)
-                Text(sub).font(.system(size: 9)).lineLimit(2).multilineTextAlignment(.center)
+                Text(L(b.note.0, b.note.1)).font(.system(size: 9)).lineLimit(2).multilineTextAlignment(.center)
                     .foregroundStyle(.white.opacity(0.45))
             }
         }
-        .buttonStyle(.plain))
+        .buttonStyle(.plain)
     }
 }

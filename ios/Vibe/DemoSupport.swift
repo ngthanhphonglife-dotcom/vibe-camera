@@ -1,12 +1,8 @@
 import UIKit
 
 enum DemoSupport {
-    /// "-kit=body|lens|film" mở sẵn bảng chọn đồ nghề khi chụp màn hình kiểm thử.
-    static var kitTab: KitTab? {
-        guard CommandLine.arguments.contains("-demo"),
-              let a = CommandLine.arguments.first(where: { $0.hasPrefix("-kit=") }) else { return nil }
-        switch a.dropFirst(5) { case "body": return .body; case "lens": return .lens; default: return .film }
-    }
+    /// "-kit" mở sẵn bảng chọn máy ảnh khi chụp màn hình kiểm thử.
+    static var kitOpen: Bool { CommandLine.arguments.contains("-demo") && CommandLine.arguments.contains(where: { $0.hasPrefix("-kit") }) }
     /// Ảnh mẫu vẽ bằng code (hoàng hôn + núi) để thử giao diện, không cần thư viện ảnh.
     static func sampleImage() -> UIImage {
         let size = CGSize(width: 1600, height: 1067)

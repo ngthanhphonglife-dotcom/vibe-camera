@@ -66,11 +66,9 @@ jobs:
           xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -cam; sleep 5
           xcrun simctl io "$DEV" screenshot shots/6_cam.png
           xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
-          for k in body lens film; do
-            xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -cam -kit=$k; sleep 6
-            xcrun simctl io "$DEV" screenshot shots/a_kit_$k.png
-            xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
-          done
+          xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -cam -kit; sleep 6
+          xcrun simctl io "$DEV" screenshot shots/a_kit.png
+          xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
           for k in stamp ticket sticker polaroid; do
             xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo "-image=$IMG" -souvenir=$k; sleep 8
             xcrun simctl io "$DEV" screenshot shots/b_souv_$k.png
