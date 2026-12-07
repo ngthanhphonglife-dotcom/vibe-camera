@@ -470,7 +470,11 @@ enum KitSamples {
     }
 
     static func files(for b: CamBody) -> [String] {
-        let own = (1...3).map { "cam_\(b.id)_\($0)" }.filter { Bundle.main.url(forResource: $0, withExtension: "jpg") != nil }
+        var own: [String] = []
+        for i in 1...3 {
+            let name = "cam_\(b.id)_\(i)"
+            if Bundle.main.url(forResource: name, withExtension: "jpg") != nil { own.append(name) }
+        }
         if !own.isEmpty { return own }
         let k = Kit.bodies.firstIndex(of: b) ?? 0
         return (0..<pool.count).map { pool[($0 + k) % pool.count] }
