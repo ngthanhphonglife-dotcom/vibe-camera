@@ -24,4 +24,7 @@ jobs:
               b=g(f"/v1/builds?filter[app]={a['id']}&limit=20&sort=-uploadedDate&fields[builds]=version,processingState,uploadedDate,expired,minOsVersion")
               for x in b.get("data",[]): print("BUILD",x["attributes"])
               if "errors" in b: print(b["errors"])
+              for x in g(f"/v1/apps/{a['id']}/inAppPurchasesV2?limit=50").get("data",[]): print("IAP",x["attributes"].get("productId"),x["attributes"].get("state"))
+              for x in g(f"/v1/apps/{a['id']}/appStoreVersions?limit=5").get("data",[]): print("VER",x["attributes"].get("versionString"),x["attributes"].get("appStoreState"))
+              for x in g(f"/v1/apps/{a['id']}/reviewSubmissions?limit=5").get("data",[]): print("SUB",x["id"],x["attributes"].get("state"),x["attributes"].get("submittedDate"))
           PY
