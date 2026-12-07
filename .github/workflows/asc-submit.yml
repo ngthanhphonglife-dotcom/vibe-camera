@@ -11,6 +11,9 @@ on:
       phone:
         description: "Số điện thoại liên hệ, dạng +84..."
         default: ""
+      iap_fix:
+        description: "Gửi IAP đầu tiên cùng phiên bản (1)"
+        default: "0"
 jobs:
   submit:
     runs-on: ubuntu-latest
@@ -26,4 +29,4 @@ jobs:
           CONTACT_PHONE: ${{ inputs.phone }}
         run: |
           pip install -q pyjwt cryptography requests
-          python3 tools/asc_submit.py
+          if [ "${{ inputs.iap_fix }}" = "1" ]; then python3 tools/asc_iap_with_version.py; else python3 tools/asc_submit.py; fi
