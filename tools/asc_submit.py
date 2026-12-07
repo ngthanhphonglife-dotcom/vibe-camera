@@ -220,16 +220,55 @@ if os.path.exists(vp) and cur and cur.get("data"):
             r = call("PATCH", f"/v1/appStoreReviewAttachments/{aid}", {"data": {"type": "appStoreReviewAttachments", "id": aid, "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}}})
             print("  đã tải video", "ok" if r else "LỖI")
 
-# ---- 7. gói mua trong app
+# ---- 7. gói mua trong app (phải gửi duyệt cùng phiên bản app)
 step("in-app purchase")
+IAP_SHOT = os.path.join(ROOT, "docs/store/iap_review.png")
 iaps = {x["attributes"]["productId"]: x for x in all_pages(f"/v1/apps/{APP}/inAppPurchasesV2?limit=200")}
 life = iaps.get("com.ngthanhphonglife.vibe.plus.lifetime")
-if life:
-    print("  lifetime", life["attributes"].get("state"))
-    if SUBMIT and life["attributes"].get("state") == "READY_TO_SUBMIT":
+def iap_state():
+    j = call("GET", f"/v2/inAppPurchases/{life['id']}", ok=(200,))
+    return (j or {}).get("data", {}).get("attributes", {}).get("state")
+if not life:
+    print("  KHÔNG thấy gói lifetime")
+else:
+    iid = life["id"]
+    print("  lifetime trước:", iap_state())
+    # tên + mô tả hiển thị
+    locs = {l["attributes"]["locale"]: l for l in all_pages(f"/v2/inAppPurchases/{iid}/inAppPurchaseLocalizations")}
+    for loc, (nm, ds) in {"en-US": ("Vibe PLUS Lifetime", "Unlock everything once, yours forever."),
+                          "vi": ("Vibe PLUS Trọn đời", "Mua một lần, dùng trọn đời.")}.items():
+        if loc not in locs:
+            call("POST", "/v1/inAppPurchaseLocalizations", {"data": {"type": "inAppPurchaseLocalizations",
+                 "attributes": {"locale": loc, "name": nm, "description": ds},
+                 "relationships": {"inAppPurchaseV2": {"data": {"type": "inAppPurchases", "id": iid}}}}})
+            print("  thêm tên", loc)
+    # bán ở mọi quốc gia
+    av = call("GET", f"/v2/inAppPurchases/{iid}/inAppPurchaseAvailability", ok=(200, 404))
+    if not av or not av.get("data"):
+        terr = [{"type": "territories", "id": t["id"]} for t in all_pages("/v1/territories?limit=200")]
+        call("POST", "/v1/inAppPurchaseAvailabilities", {"data": {"type": "inAppPurchaseAvailabilities",
+             "attributes": {"availableInNewTerritories": True},
+             "relationships": {"inAppPurchase": {"data": {"type": "inAppPurchases", "id": iid}},
+                               "availableTerritories": {"data": terr}}}})
+        print("  đặt bán ở", len(terr), "quốc gia")
+    # ghi chú + ảnh màn hình cho người duyệt (thay bằng màn Vibe PLUS hiện tại)
+    call("PATCH", f"/v2/inAppPurchases/{iid}", {"data": {"type": "inAppPurchases", "id": iid, "attributes": {
+         "reviewNote": "Open the app > Settings (gear) > Vibe PLUS. One non-consumable lifetime purchase (19,000 VND). Restore Purchases is on the same screen."}}})
+    old = call("GET", f"/v2/inAppPurchases/{iid}/appStoreReviewScreenshot", ok=(200, 404))
+    if old and old.get("data"):
+        call("DELETE", f"/v1/inAppPurchaseAppStoreReviewScreenshots/{old['data']['id']}", ok=(204, 200, 404))
+    A.SHOT = IAP_SHOT
+    A.upload_shot("inAppPurchaseAppStoreReviewScreenshots", "inAppPurchaseV2", iid)
+    time.sleep(5)
+    st = iap_state()
+    print("  lifetime sau:", st)
+    if SUBMIT and st in ("READY_TO_SUBMIT", "DEVELOPER_ACTION_NEEDED", "REJECTED"):
         r = call("POST", "/v1/inAppPurchaseSubmissions", {"data": {"type": "inAppPurchaseSubmissions",
-                 "relationships": {"inAppPurchaseV2": {"data": {"type": "inAppPurchases", "id": life["id"]}}}}}, ok=(200, 201, 409))
-        print("  gửi duyệt IAP", "ok" if r is not None else "lỗi")
+                 "relationships": {"inAppPurchaseV2": {"data": {"type": "inAppPurchases", "id": iid}}}}}, ok=(200, 201, 409))
+        print("  gửi duyệt IAP", "ok" if r is not None else "LỖI")
+        print("  lifetime cuối:", iap_state())
+    elif SUBMIT and st not in ("WAITING_FOR_REVIEW", "IN_REVIEW", "APPROVED"):
+        sys.exit(f"IAP chưa sẵn sàng để gửi duyệt (state={st}); dừng, chưa nộp app.")
 
 # ---- 8. kiểm tra còn thiếu gì
 step("còn thiếu")
