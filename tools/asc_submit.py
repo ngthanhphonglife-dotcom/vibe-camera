@@ -33,6 +33,18 @@ WHATS_NEW = {
 
 def step(s): print("\n==", s)
 
+# ---- 0. (tuỳ chọn) rút lại bản đang chờ duyệt để sửa ảnh/hồ sơ
+if os.environ.get("REPLACE_SHOTS"):
+    step("rút lại lần nộp đang chờ")
+    for s_ in all_pages(f"/v1/apps/{APP}/reviewSubmissions?filter[state]=WAITING_FOR_REVIEW&limit=20"):
+        r = call("PATCH", f"/v1/reviewSubmissions/{s_['id']}", {"data": {"type": "reviewSubmissions", "id": s_["id"], "attributes": {"canceled": True}}})
+        print("  rút", s_["id"], "ok" if r else "LỖI")
+    for _ in range(24):
+        sts = [v["attributes"]["appStoreState"] for v in all_pages(f"/v1/apps/{APP}/appStoreVersions?limit=50") if v["attributes"]["versionString"] == VERSION]
+        print("  trạng thái", sts)
+        if not sts or sts[0] in ("PREPARE_FOR_SUBMISSION", "DEVELOPER_REJECTED"): break
+        time.sleep(10)
+
 # ---- 1. build
 step("build")
 builds = call("GET", f"/v1/builds?filter[app]={APP}&sort=-uploadedDate&limit=30&include=preReleaseVersion") or {}
@@ -104,7 +116,7 @@ for loc, l in locs.items():
               "relationships": {"appStoreVersionLocalization": {"data": {"type": "appStoreVersionLocalizations", "id": l["id"]}}}}}, ok=(200, 201, 409)) or {}).get("data")
     if not st: continue
     have = all_pages(f"/v1/appScreenshotSets/{st['id']}/appScreenshots")
-    if len(have) >= 6:
+    if len(have) >= 6 and not os.environ.get("REPLACE_SHOTS"):
         print("  ", loc, "đã có", len(have), "ảnh"); continue
     for h in have: call("DELETE", f"/v1/appScreenshots/{h['id']}", ok=(200, 204))
     files = sorted(glob.glob(os.path.join(ROOT, "docs/store/shots", SHOTPREFIX[loc] + "*.png")))
