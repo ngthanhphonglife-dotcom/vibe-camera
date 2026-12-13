@@ -47,6 +47,14 @@ jobs:
             shot "-image=$IMGB" -tool=filter -preset=f200 -stamp -$L; snap ${L}_5_filter
             shot "-image=$IMGA" -tool=film -preset=polar -$L; snap ${L}_6_film
           done
+          S="$GITHUB_WORKSPACE/ios/Vibe/Samples"
+          shot "-image=$S/cam_snap_1.jpg" -souvenir=stamp -vi; snap v_stamp
+          shot "-image=$IMGB" -souvenir=polaroid -vi; snap v_polaroid
+          shot "-image=$S/cam_snap_3.jpg" -souvenir=sticker -vi; snap v_sticker
+          shot "-image=$S/cam_half_3.jpg" -souvenir=tet -vi; snap v_tet
+          shot "-image=$S/cam_range_1.jpg" -souvenir=postcard -vi; snap v_postcard
+          shot "-image=$S/cam_snap_1.jpg" -souvenir=ticket -vi; snap v_ticket
+          shot -cam -kit -vi; snap v_kit
           file shots/*.png | head -3
       - name: Đẩy ảnh thô lên nhánh store-shots
         if: always()
