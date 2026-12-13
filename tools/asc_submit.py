@@ -24,8 +24,10 @@ def block(title):
         mm = re.search(r"\*\*" + re.escape(label) + r"[^*]*\*\*\s*(.*?)(?=\n\*\*|\Z)", t, re.S)
         return mm.group(1).strip() if mm else ""
     return dict(name=f("Name"), subtitle=f("Subtitle"), promo=f("Promotional text"), keywords=f("Keywords"), desc=f("Description"))
-LOCALES = {"en-US": block("Tiếng Anh (en-US)"), "vi": block("Tiếng Việt (vi)")}
-SHOTPREFIX = {"en-US": "en_", "vi": "vi_"}
+TITLES = {"en-US": "Tiếng Anh (en-US)", "vi": "Tiếng Việt (vi)", "ja": "Tiếng Nhật (ja)", "ko": "Tiếng Hàn (ko)",
+          "th": "Tiếng Thái (th)", "id": "Tiếng Indonesia (id)", "zh-Hant": "Tiếng Trung phồn thể (zh-Hant)"}
+LOCALES = {k: block(t) for k, t in TITLES.items()}
+SHOTPREFIX = {k: ("vi_" if k == "vi" else "en_") for k in TITLES}
 WHATS_NEW = {
     "en-US": "Cleanup: removed every in-app purchase leftover. Vibe Camera is a one-time paid app with all cameras and features included.",
     "vi": "Dọn dẹp: bỏ hoàn toàn phần mua trong app. Vibe Camera trả phí một lần, dùng đủ mọi máy ảnh và tính năng.",
@@ -80,7 +82,7 @@ call("PATCH", f"/v1/builds/{build['id']}", {"data": {"type": "builds", "id": bui
 step("localizations")
 locs = {l["attributes"]["locale"]: l for l in all_pages(f"/v1/appStoreVersions/{vid}/appStoreVersionLocalizations")}
 for loc, d in LOCALES.items():
-    attrs = {"description": d["desc"], "keywords": d["keywords"], "promotionalText": d["promo"], "whatsNew": WHATS_NEW[loc]}
+    attrs = {"description": d["desc"], "keywords": d["keywords"], "promotionalText": d["promo"], "whatsNew": WHATS_NEW.get(loc, WHATS_NEW["en-US"])}
     if SUPPORT: attrs["supportUrl"] = SUPPORT
     if os.environ.get("MARKETING_URL"): attrs["marketingUrl"] = os.environ["MARKETING_URL"]
     if loc in locs:
