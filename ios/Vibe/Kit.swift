@@ -65,7 +65,7 @@ private func F(_ id: String, _ name: String, _ isoV: Int, _ g: FilmGroup, _ band
 private func rgb(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r / 255, green: g / 255, blue: b / 255) }
 
 enum Kit {
-    // 18 máy ảnh, mỗi máy có sẵn bộ lọc riêng (tên chung, không mô phỏng thương hiệu nào)
+    // 24 máy ảnh, mỗi máy có sẵn bộ lọc riêng (tên chung, không mô phỏng thương hiệu nào)
     static let bodies: [CamBody] = [
         CamBody(id: "range", name: "Classic R", note: ("Ấm, trong trẻo", "Warm and clean"), shape: .range, film: "fs:day200",
                 d: A(["vignette": 6])),
@@ -103,6 +103,18 @@ enum Kit {
                 tone: Color(white: 0.1)),
         CamBody(id: "peach", name: "Peach Instant", note: ("Hồng đào, viền trắng", "Peach tones, white border"), shape: .instant, film: "fs:peach",
                 tone: Color(red: 0.98, green: 0.84, blue: 0.8), frame: .polaroid),
+        CamBody(id: "tet", name: "Lunar R", note: ("Đỏ vàng ngày Tết", "Warm reds and golds"), shape: .range, film: "fs:tet",
+                tone: Color(red: 0.62, green: 0.1, blue: 0.12), d: A(["vignette": 8])),
+        CamBody(id: "spring", name: "Spring Half", note: ("Xanh non, nắng sớm", "Fresh green, soft sun"), shape: .half, film: "fs:spring",
+                tone: Color(red: 0.4, green: 0.6, blue: 0.35)),
+        CamBody(id: "ocean", name: "Ocean Pocket", note: ("Biển xanh, trong vắt", "Clear blue seas"), shape: .compact, film: "fs:ocean",
+                tone: Color(red: 0.2, green: 0.4, blue: 0.62), d: A(["vignette": 8])),
+        CamBody(id: "milk", name: "Milk Instant", note: ("Sáng nhẹ, mờ sương", "Airy and hazy"), shape: .instant, film: "fs:milk",
+                tone: Color(white: 0.94), frame: .polaroid),
+        CamBody(id: "autumn", name: "Amber SLR", note: ("Hổ phách, lá vàng", "Amber and golden leaves"), shape: .slr, film: "fs:autumn",
+                tone: Color(red: 0.5, green: 0.3, blue: 0.12)),
+        CamBody(id: "dusk", name: "Dusk 6x6", note: ("Chạng vạng tím hồng", "Pink-violet twilight"), shape: .tlr, film: "fs:dusk",
+                tone: Color(red: 0.4, green: 0.25, blue: 0.45), d: A(["vignette": 12]), square: true),
     ]
 
     // 10 ống kính
@@ -175,6 +187,12 @@ enum Kit {
         F("infra", "Infra 400", 400, .special, rgb(230, 80, 140), ["tint": 30, "saturation": 18, "contrast": 12], s: [10, -10, 14], h: [20, -6, 10]),
         F("lomo", "Lomo 100", 100, .special, rgb(250, 120, 0), ["contrast": 28, "saturation": 34, "vignette": 40]),
         F("duo", "Duo 200", 200, .special, rgb(120, 210, 180), ["fade": 18, "saturation": -10, "contrast": 6], s: [-10, 12, 10], h: [22, 10, 4]),
+        F("tet", "Lunar 200", 200, .color, rgb(214, 40, 40), ["contrast": 10, "saturation": 22, "warmth": 24, "tint": 4, "fade": 4], s: [10, -2, -6], h: [18, 10, -4]),
+        F("spring", "Spring 100", 100, .color, rgb(120, 190, 90), ["saturation": 10, "warmth": -2, "tint": -6, "brightness": 6, "fade": 8], s: [-2, 6, 2], h: [4, 8, -2]),
+        F("ocean", "Ocean 200", 200, .color, rgb(40, 140, 200), ["contrast": 8, "saturation": 14, "warmth": -10, "brightness": 2], s: [-6, 2, 10], h: [2, 4, 8]),
+        F("milk", "Milk 400", 400, .color, rgb(240, 236, 228), ["fade": 22, "contrast": -10, "brightness": 8, "saturation": -10, "glow": 6], h: [6, 6, 6]),
+        F("autumn", "Amber 160", 160, .color, rgb(200, 120, 40), ["warmth": 20, "saturation": 10, "fade": 10, "contrast": 8], s: [8, 4, -8], h: [14, 8, -4]),
+        F("dusk", "Dusk 200", 200, .color, rgb(170, 90, 160), ["warmth": 6, "tint": 10, "saturation": 8, "fade": 10, "vignette": 10], s: [10, -4, 12], h: [16, 4, -2]),
     ]
 
     /// Phim có sẵn + LUT người dùng (mỗi LUT là một "cuộn phim").

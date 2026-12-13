@@ -4,7 +4,7 @@ import CoreImage
 // MARK: - Đồ lưu niệm: biến ảnh thành tem thư, vé kỷ niệm, tờ sticker, thẻ polaroid (nét vẽ tay)
 
 enum SouvenirKind: String, CaseIterable, Identifiable {
-    case stamp, ticket, sticker, polaroid
+    case stamp, ticket, sticker, polaroid, tet, postcard
     var id: String { rawValue }
     var title: String {
         switch self {
@@ -12,6 +12,8 @@ enum SouvenirKind: String, CaseIterable, Identifiable {
         case .ticket: return L("Vé kỷ niệm", "Ticket")
         case .sticker: return L("Tờ sticker", "Stickers")
         case .polaroid: return L("Thẻ Polaroid", "Instant card")
+        case .tet: return L("Thiệp Tết", "Lunar card")
+        case .postcard: return L("Bưu thiếp", "Postcard")
         }
     }
     var icon: String {
@@ -20,6 +22,8 @@ enum SouvenirKind: String, CaseIterable, Identifiable {
         case .ticket: return "ticket"
         case .sticker: return "seal"
         case .polaroid: return "photo"
+        case .tet: return "gift"
+        case .postcard: return "square.and.pencil"
         }
     }
 }
@@ -107,13 +111,16 @@ enum Souvenir {
             let dark = o.bg == 4
             bg.setFill(); c.fill(CGRect(origin: .zero, size: size))
             paper(c, size, dark: dark, rng: &rng)
-            let caption = o.caption.trimmingCharacters(in: .whitespaces).isEmpty ? defaultCaption() : o.caption
+            let caption = o.caption.trimmingCharacters(in: .whitespaces).isEmpty
+                ? (o.kind == .tet ? L("Chúc mừng năm mới", "Happy New Year") : defaultCaption()) : o.caption
             let center = CGPoint(x: W / 2, y: H * 0.47)
             switch o.kind {
             case .stamp: stamp(c, photo, center: center, W: W, bg: bg, dark: dark, caption: caption, rng: &rng)
             case .ticket: ticket(c, photo, center: center, W: W, H: H, bg: bg, caption: caption, rng: &rng)
             case .sticker: stickers(c, photo, center: center, W: W, H: H, caption: caption, rng: &rng)
             case .polaroid: polaroid(c, photo, center: center, W: W, dark: dark, caption: caption, rng: &rng)
+            case .tet: tetCard(c, photo, center: center, W: W, caption: caption, rng: &rng)
+            case .postcard: postcard(c, photo, center: center, W: W, dark: dark, caption: caption, rng: &rng)
             }
             if o.watermark {
                 text("VIBE CAMERA", font: .monospacedSystemFont(ofSize: 22, weight: .semibold),
@@ -450,6 +457,95 @@ enum Souvenir {
         sketchStroke(starPts(CGPoint(x: r.maxX + cw * 0.04, y: r.minY + ch * 0.18), cw * 0.05), color: doodle, width: 3.5, rng: &rng)
         sparkle(CGPoint(x: r.minX - cw * 0.03, y: r.maxY - ch * 0.12), cw * 0.06, color: doodle, rng: &rng)
         let hp = heartPath(CGRect(x: r.maxX - cw * 0.02, y: r.maxY - ch * 0.08, width: cw * 0.08, height: cw * 0.075))
+        doodle.setStroke(); hp.lineWidth = 3.5; hp.stroke()
+    }
+
+    // MARK: Thiệp Tết
+
+    /// Hoa mai/đào năm cánh vẽ tay.
+    private static func blossom(_ c: CGContext, at p: CGPoint, r: CGFloat, petal: UIColor, line: UIColor, rng: inout RNG) {
+        for i in 0..<5 {
+            let a = CGFloat(i) / 5 * .pi * 2 - .pi / 2
+            let pc = CGPoint(x: p.x + cos(a) * r * 0.62, y: p.y + sin(a) * r * 0.62)
+            let path = UIBezierPath(ovalIn: CGRect(x: pc.x - r * 0.45, y: pc.y - r * 0.45, width: r * 0.9, height: r * 0.9))
+            petal.setFill(); path.fill()
+            sketchStroke(circlePts(pc, r * 0.45, n: 18), color: line, width: 2.6, amp: 0.9, rng: &rng)
+        }
+        UIColor(red: 0.85, green: 0.35, blue: 0.1, alpha: 1).setFill()
+        UIBezierPath(ovalIn: CGRect(x: p.x - r * 0.16, y: p.y - r * 0.16, width: r * 0.32, height: r * 0.32)).fill()
+    }
+
+    private static func tetCard(_ c: CGContext, _ photo: UIImage, center: CGPoint, W: CGFloat, caption: String, rng: inout RNG) {
+        let cw = W * 0.74, ch = cw * 1.3
+        let r = CGRect(x: center.x - cw / 2, y: center.y - ch / 2, width: cw, height: ch)
+        let red = UIColor(red: 0.78, green: 0.09, blue: 0.12, alpha: 1)
+        let cream = UIColor(red: 1, green: 0.93, blue: 0.72, alpha: 1)
+        c.saveGState()
+        c.translateBy(x: center.x, y: center.y); c.rotate(by: -0.02); c.translateBy(x: -center.x, y: -center.y)
+        shadow(c, on: true, blur: 28, y: 14)
+        red.setFill(); UIBezierPath(roundedRect: r, cornerRadius: 22).fill()
+        shadow(c, on: false)
+        sketchStroke(rectPts(r.insetBy(dx: cw * 0.035, dy: cw * 0.035)), color: goldLight, width: 5, amp: 1.6, rng: &rng)
+        sketchStroke(rectPts(r.insetBy(dx: cw * 0.055, dy: cw * 0.055)), color: goldLight.withAlphaComponent(0.7), width: 2.5, amp: 1.2, rng: &rng)
+        text(L("CHÚC MỪNG NĂM MỚI", "HAPPY LUNAR NEW YEAR"), font: serif(cw * 0.042, .bold), color: goldLight,
+             center: CGPoint(x: r.midX, y: r.minY + cw * 0.12), kern: 3, maxWidth: cw * 0.82)
+        let pr = CGRect(x: r.minX + cw * 0.11, y: r.minY + cw * 0.2, width: cw * 0.78, height: cw * 0.78)
+        let clip = UIBezierPath(roundedRect: pr, cornerRadius: 26)
+        fill(photo, in: pr, clip: clip)
+        sketchStroke(rectPts(pr), color: goldLight, width: 5, amp: 1.4, rng: &rng)
+        let petal = UIColor(red: 1, green: 0.86, blue: 0.38, alpha: 1)
+        for (x, y, k) in [(pr.minX, pr.minY, 1.0), (pr.maxX, pr.minY, 0.8), (pr.minX, pr.maxY, 0.8), (pr.maxX, pr.maxY, 1.0)] as [(CGFloat, CGFloat, CGFloat)] {
+            blossom(c, at: CGPoint(x: x, y: y), r: cw * 0.06 * k, petal: petal, line: gold, rng: &rng)
+        }
+        blossom(c, at: CGPoint(x: pr.maxX + cw * 0.0, y: pr.midY - cw * 0.2), r: cw * 0.035, petal: petal, line: gold, rng: &rng)
+        text(caption, font: hand(cw * 0.075), color: cream, center: CGPoint(x: r.midX, y: pr.maxY + (r.maxY - pr.maxY) * 0.42), maxWidth: cw * 0.8)
+        text(dateString(), font: hand(cw * 0.036), color: goldLight.withAlphaComponent(0.85),
+             center: CGPoint(x: r.midX, y: r.maxY - cw * 0.065), maxWidth: cw * 0.5)
+        c.restoreGState()
+    }
+
+    // MARK: Bưu thiếp
+
+    private static func postcard(_ c: CGContext, _ photo: UIImage, center: CGPoint, W: CGFloat, dark: Bool, caption: String, rng: inout RNG) {
+        let cw = W * 0.84, ch = cw * 0.72
+        let r = CGRect(x: center.x - cw / 2, y: center.y - ch / 2, width: cw, height: ch)
+        c.saveGState()
+        c.translateBy(x: center.x, y: center.y); c.rotate(by: 0.03); c.translateBy(x: -center.x, y: -center.y)
+        shadow(c, on: true, blur: 26, y: 12)
+        UIColor(white: 0.985, alpha: 1).setFill(); c.fill(r)
+        shadow(c, on: false)
+        let m = cw * 0.04
+        let pr = CGRect(x: r.minX + m, y: r.minY + m, width: cw * 0.52, height: ch - 2 * m)
+        fill(photo, in: pr)
+        sketchStroke(rectPts(pr), color: ink, width: 3.5, amp: 1.2, rng: &rng)
+        let dx = pr.maxX + m
+        sketchStroke([CGPoint(x: dx, y: r.minY + m * 1.5), CGPoint(x: dx, y: r.maxY - m * 1.5)], closed: false, color: ink.withAlphaComponent(0.4), width: 3, amp: 1, rng: &rng)
+        let rx = dx + m, rw = r.maxX - m - rx
+        // tem nhỏ + dấu bưu điện
+        let sw = rw * 0.3
+        let sr = CGRect(x: r.maxX - m - sw, y: r.minY + m, width: sw, height: sw * 1.15)
+        goldLight.withAlphaComponent(0.55).setFill(); c.fill(sr)
+        sketchStroke(rectPts(sr), color: gold, width: 3.5, amp: 1.2, rng: &rng)
+        sketchStroke(starPts(CGPoint(x: sr.midX, y: sr.midY), sw * 0.3), color: gold, width: 3, amp: 0.8, rng: &rng)
+        let pm = CGPoint(x: sr.minX - sw * 0.1, y: sr.midY + sw * 0.15)
+        sketchStroke(circlePts(pm, sw * 0.42, n: 32), color: ink.withAlphaComponent(0.55), width: 3, amp: 1.2, rng: &rng)
+        for k in 0..<3 {
+            let yy = pm.y - sw * 0.15 + CGFloat(k) * sw * 0.15
+            sketchStroke([CGPoint(x: pm.x - sw * 0.9, y: yy), CGPoint(x: pm.x + sw * 0.35, y: yy)], closed: false, color: ink.withAlphaComponent(0.45), width: 2.6, amp: 1.6, rng: &rng)
+        }
+        text("POST CARD", font: serif(cw * 0.026, .bold), color: ink.withAlphaComponent(0.55),
+             center: CGPoint(x: rx + rw * 0.3, y: r.minY + m * 1.3), kern: 3, maxWidth: rw * 0.6)
+        // lời nhắn + dòng kẻ
+        text(caption, font: hand(cw * 0.05), color: ink, center: CGPoint(x: rx + rw / 2, y: r.minY + ch * 0.52), maxWidth: rw)
+        for k in 0..<3 {
+            let yy = r.minY + ch * 0.66 + CGFloat(k) * ch * 0.085
+            sketchStroke([CGPoint(x: rx, y: yy), CGPoint(x: rx + rw, y: yy)], closed: false, color: ink.withAlphaComponent(0.55), width: 3, amp: 1.4, rng: &rng)
+        }
+        text(dateString(), font: hand(cw * 0.032), color: ink.withAlphaComponent(0.55), center: CGPoint(x: rx + rw / 2, y: r.maxY - m * 1.0), maxWidth: rw)
+        c.restoreGState()
+        let doodle = dark ? goldLight : gold
+        sparkle(CGPoint(x: r.minX - cw * 0.02, y: r.minY + ch * 0.08), cw * 0.05, color: doodle, rng: &rng)
+        let hp = heartPath(CGRect(x: r.maxX - cw * 0.03, y: r.maxY - ch * 0.1, width: cw * 0.07, height: cw * 0.065))
         doodle.setStroke(); hp.lineWidth = 3.5; hp.stroke()
     }
 }

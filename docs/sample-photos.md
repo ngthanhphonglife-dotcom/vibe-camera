@@ -56,3 +56,5 @@ From waitblock/wikimedia-commons-fp-set (Wikimedia Commons featured pictures, pu
 - cam_peach_1.jpg ← images/66.jpg — https://commons.wikimedia.org/wiki/File:Lamium_amplexicaule_0904.jpg
 - cam_peach_2.jpg ← images/09.jpg — https://commons.wikimedia.org/wiki/File:Peablue_October_2007_Osaka_Japan.jpg
 - cam_peach_3.jpg ← images/25.jpg — https://commons.wikimedia.org/wiki/File:Gut_Marienhof_Haupthaus_DRI_edit.jpg
+
+Ghi chú 3.3.0: sáu máy ảnh mới (tet, spring, ocean, milk, autumn, dusk) dùng lại các ảnh đã liệt kê ở trên (cắt khác nhau), cùng nguồn Wikimedia Commons.

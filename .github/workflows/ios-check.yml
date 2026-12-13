@@ -69,7 +69,7 @@ jobs:
           xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -cam -kit; sleep 6
           xcrun simctl io "$DEV" screenshot shots/a_kit.png
           xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
-          for k in stamp ticket sticker polaroid; do
+          for k in stamp ticket sticker polaroid tet postcard; do
             xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo "-image=$IMG" -souvenir=$k; sleep 8
             xcrun simctl io "$DEV" screenshot shots/b_souv_$k.png
             xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true

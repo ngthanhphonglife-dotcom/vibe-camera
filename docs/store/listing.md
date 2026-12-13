@@ -6,18 +6,18 @@ Mỗi ngôn ngữ có Name, Subtitle (≤30), Promotional text (≤170), Keyword
 ## Tiếng Anh (en-US)
 **Name (≤30):** Vibe Camera
 **Subtitle (≤30):** Film camera & souvenir maker
-**Promotional text (≤170):** 18 film cameras, each with its own look. Turn any photo into a hand-drawn stamp, ticket, sticker sheet or polaroid and share it. Pay once, no ads.
+**Promotional text (≤170):** 24 film cameras, each with its own look. Turn any photo into a hand-drawn stamp, ticket, sticker, polaroid, Tết card or postcard and share it. Pay once, no ads.
 **Keywords (≤100):** analog,retro,vintage,polaroid,sticker,stamp,postcard,photo editor,filter,lut,35mm,disposable,y2k
 **Description:**
 Vibe Camera turns your iPhone into a film camera, a gentle photo editor and a souvenir maker.
 
-18 FILM CAMERAS
+24 FILM CAMERAS
 • Each camera has its own color, with 3 sample photos so you know the look before you shoot
 • Clean film colors, no grain
 • Pick a camera before or after you shoot and watch it develop
 
 SOUVENIRS TO SHARE
-• Turn a photo into a hand-drawn postage stamp, memory ticket, sticker sheet or polaroid card
+• Turn a photo into a hand-drawn postage stamp, memory ticket, sticker sheet, polaroid card, Lunar New Year card or postcard
 • 4:5 posts or 9:16 stories, ready for Instagram, Zalo, Facebook and TikTok
 
 SHOOT
@@ -40,18 +40,18 @@ Pay once and get every camera and feature. No subscription, no in-app purchases.
 ## Tiếng Việt (vi)
 **Name (≤30):** Vibe Camera
 **Subtitle (≤30):** Máy ảnh phim & đồ lưu niệm
-**Promotional text (≤170):** 18 máy ảnh phim, mỗi máy một màu riêng. Biến ảnh thành tem thư, vé, sticker, polaroid vẽ tay để chia sẻ. Mua một lần, không quảng cáo.
+**Promotional text (≤170):** 24 máy ảnh phim, mỗi máy một màu riêng. Biến ảnh thành tem thư, vé, sticker, polaroid, thiệp Tết vẽ tay để chia sẻ. Mua một lần, không quảng cáo.
 **Keywords (≤100):** tem thư,vé,sticker,polaroid,chỉnh ảnh,bộ lọc,cổ điển,retro,analog,lut,ảnh kỷ niệm,du lịch,vintage
 **Description:**
 Vibe Camera biến iPhone thành máy ảnh phim, công cụ chỉnh ảnh nhẹ nhàng và xưởng làm đồ lưu niệm.
 
-18 MÁY ẢNH PHIM
+24 MÁY ẢNH PHIM
 • Mỗi máy một màu riêng, kèm 3 ảnh mẫu để biết trước ảnh ra sao
 • Màu phim sạch, không hạt
 • Chọn máy trước hoặc sau khi chụp và xem ảnh được "tráng"
 
 ĐỒ LƯU NIỆM ĐỂ CHIA SẺ
-• Biến ảnh thành tem thư, vé kỷ niệm, tờ sticker hoặc thẻ polaroid vẽ tay
+• Biến ảnh thành tem thư, vé kỷ niệm, tờ sticker, thẻ polaroid, thiệp Tết hoặc bưu thiếp vẽ tay
 • Xuất bài 4:5 hoặc story 9:16, sẵn sàng cho Instagram, Zalo, Facebook và TikTok
 
 CHỤP
@@ -74,12 +74,12 @@ Trả một lần, dùng đủ mọi máy ảnh và tính năng. Không đăng k
 ## Tiếng Nhật (ja)
 **Name (≤30):** Vibe Camera
 **Subtitle (≤30):** フィルムカメラ＆思い出グッズ
-**Promotional text (≤170):** 18種類のフィルムカメラ。写真を手描き風の切手・チケット・ステッカー・ポラロイドに変えてシェア。買い切り、広告なし。
+**Promotional text (≤170):** 24種類のフィルムカメラ。写真を手描き風の切手・チケット・ステッカー・ポラロイドに変えてシェア。買い切り、広告なし。
 **Keywords (≤100):** フィルム,レトロ,ポラロイド,ステッカー,切手,チケット,写真加工,フィルター,アナログ,ヴィンテージ,エモい,LUT,写ルンです風
 **Description:**
 Vibe Cameraは、iPhoneをフィルムカメラ、やさしい写真編集、思い出グッズ作りに変えるアプリです。
 
-18種類のフィルムカメラ
+24種類のフィルムカメラ
 ・カメラごとに色が違い、撮る前に3枚のサンプル写真で仕上がりを確認
 ・粒子なしのクリーンなフィルムカラー
 ・撮影の前でも後でもカメラを選べます
@@ -108,12 +108,12 @@ Vibe Cameraは、iPhoneをフィルムカメラ、やさしい写真編集、思
 ## Tiếng Hàn (ko)
 **Name (≤30):** Vibe Camera
 **Subtitle (≤30):** 필름 카메라 & 기념품 메이커
-**Promotional text (≤170):** 18가지 필름 카메라, 카메라마다 다른 색감. 사진을 손그림 우표, 티켓, 스티커, 폴라로이드로 만들어 공유하세요. 한 번 구매, 광고 없음.
+**Promotional text (≤170):** 24가지 필름 카메라, 카메라마다 다른 색감. 사진을 손그림 우표, 티켓, 스티커, 폴라로이드로 만들어 공유하세요. 한 번 구매, 광고 없음.
 **Keywords (≤100):** 필름,레트로,폴라로이드,스티커,우표,티켓,사진편집,필터,아날로그,빈티지,감성,LUT,일회용카메라
 **Description:**
 Vibe Camera는 iPhone을 필름 카메라, 부드러운 사진 편집기, 기념품 메이커로 바꿔 줍니다.
 
-18가지 필름 카메라
+24가지 필름 카메라
 • 카메라마다 고유한 색감, 촬영 전에 샘플 사진 3장으로 결과를 미리 확인
 • 노이즈 없는 깨끗한 필름 컬러
 • 촬영 전이나 후에 카메라를 고를 수 있어요
@@ -142,12 +142,12 @@ Vibe Camera는 iPhone을 필름 카메라, 부드러운 사진 편집기, 기념
 ## Tiếng Thái (th)
 **Name (≤30):** Vibe Camera
 **Subtitle (≤30):** กล้องฟิล์มและของที่ระลึก
-**Promotional text (≤170):** กล้องฟิล์ม 18 ตัว สีไม่ซ้ำกัน เปลี่ยนรูปเป็นแสตมป์ ตั๋ว สติกเกอร์ โพลารอยด์สไตล์วาดมือแล้วแชร์ได้ ซื้อครั้งเดียว ไม่มีโฆษณา
+**Promotional text (≤170):** กล้องฟิล์ม 24 ตัว สีไม่ซ้ำกัน เปลี่ยนรูปเป็นแสตมป์ ตั๋ว สติกเกอร์ โพลารอยด์สไตล์วาดมือแล้วแชร์ได้ ซื้อครั้งเดียว ไม่มีโฆษณา
 **Keywords (≤100):** ฟิล์ม,เรโทร,โพลารอยด์,สติกเกอร์,แสตมป์,ตั๋ว,แต่งรูป,ฟิลเตอร์,วินเทจ,อนาล็อก,ที่ระลึก,LUT
 **Description:**
 Vibe Camera เปลี่ยน iPhone ให้เป็นกล้องฟิล์ม แอปแต่งรูปแสนง่าย และเครื่องมือทำของที่ระลึก
 
-กล้องฟิล์ม 18 ตัว
+กล้องฟิล์ม 24 ตัว
 • แต่ละตัวมีโทนสีเฉพาะ พร้อมรูปตัวอย่าง 3 รูปให้ดูก่อนถ่าย
 • สีฟิล์มสะอาด ไม่มีเกรน
 • เลือกกล้องก่อนหรือหลังถ่ายก็ได้
@@ -176,12 +176,12 @@ Vibe Camera เปลี่ยน iPhone ให้เป็นกล้องฟ
 ## Tiếng Indonesia (id)
 **Name (≤30):** Vibe Camera
 **Subtitle (≤30):** Kamera film & suvenir
-**Promotional text (≤170):** 18 kamera film dengan warna berbeda. Ubah foto jadi perangko, tiket, stiker, atau polaroid gaya gambar tangan lalu bagikan. Sekali bayar, tanpa iklan.
+**Promotional text (≤170):** 24 kamera film dengan warna berbeda. Ubah foto jadi perangko, tiket, stiker, atau polaroid gaya gambar tangan lalu bagikan. Sekali bayar, tanpa iklan.
 **Keywords (≤100):** film,retro,polaroid,stiker,perangko,tiket,edit foto,filter,analog,vintage,estetik,lut,y2k
 **Description:**
 Vibe Camera mengubah iPhone menjadi kamera film, editor foto yang lembut, dan pembuat suvenir.
 
-18 KAMERA FILM
+24 KAMERA FILM
 • Setiap kamera punya warna sendiri, lengkap dengan 3 foto contoh sebelum memotret
 • Warna film bersih tanpa grain
 • Pilih kamera sebelum atau sesudah memotret
@@ -210,12 +210,12 @@ Bayar sekali untuk semua kamera dan fitur. Tanpa langganan dan tanpa pembelian d
 ## Tiếng Trung phồn thể (zh-Hant)
 **Name (≤30):** Vibe Camera
 **Subtitle (≤30):** 底片相機與紀念小物
-**Promotional text (≤170):** 18台底片相機，每台都有專屬色調。把照片變成手繪郵票、票券、貼紙或拍立得並分享。一次買斷，沒有廣告。
+**Promotional text (≤170):** 24台底片相機，每台都有專屬色調。把照片變成手繪郵票、票券、貼紙或拍立得並分享。一次買斷，沒有廣告。
 **Keywords (≤100):** 底片,復古,拍立得,貼紙,郵票,票券,修圖,濾鏡,類比,vintage,質感,LUT,即可拍
 **Description:**
 Vibe Camera 讓 iPhone 變成底片相機、輕鬆好用的修圖工具，以及紀念小物製作器。
 
-18台底片相機
+24台底片相機
 • 每台相機都有專屬色調，拍攝前可先看 3 張範例照片
 • 乾淨的底片色彩，沒有顆粒
 • 拍攝前或拍攝後都能選擇相機

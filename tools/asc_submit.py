@@ -29,8 +29,8 @@ TITLES = {"en-US": "Tiếng Anh (en-US)", "vi": "Tiếng Việt (vi)", "ja": "Ti
 LOCALES = {k: block(t) for k, t in TITLES.items()}
 SHOTPREFIX = {k: ("vi_" if k == "vi" else "en_") for k in TITLES}
 WHATS_NEW = {
-    "en-US": "Cleanup: removed every in-app purchase leftover. Vibe Camera is a one-time paid app with all cameras and features included.",
-    "vi": "Dọn dẹp: bỏ hoàn toàn phần mua trong app. Vibe Camera trả phí một lần, dùng đủ mọi máy ảnh và tính năng.",
+    "en-US": "New: 6 more film cameras (24 in total) including Lunar, Spring, Ocean, Milk, Amber and Dusk looks, plus two new souvenirs: a Lunar New Year card and a postcard. Includes small fixes.",
+    "vi": "Mới: thêm 6 máy ảnh phim (tổng 24 máy) gồm màu Tết, Xuân, Biển, Sữa, Hổ phách và Chạng vạng, cùng hai mẫu đồ lưu niệm mới: thiệp Tết và bưu thiếp. Kèm các sửa lỗi nhỏ.",
 }
 
 def step(s): print("\n==", s)
