@@ -19,7 +19,6 @@ struct SettingsView: View {
         NavigationStack {
             ScrollView {
                 VStack(alignment: .leading, spacing: 14) {
-                    Button { showPlus = true } label: { plusCard }.buttonStyle(TactileStyle(scale: 0.98))
                     bigRow(icon: "camera.filters", tint: .gold, title: L("Bộ lọc", "Styles"), sub: L("Ẩn/hiện bộ lọc và LUT của bạn", "Show or hide styles and your LUTs")) { page = .styles }
                     bigRow(icon: "photo.badge.checkmark", tint: .ink, title: L("Chụp", "Capture"), sub: L("Định dạng, độ phân giải, camera trước", "Format, resolution, front camera")) { page = .capture }
                     bigRow(icon: "switch.2", tint: .gold, title: L("Điều khiển", "Controls"), sub: L("Rung, lưới, biểu đồ, chọn máy ảnh", "Haptics, grid, histogram, camera picker")) { page = .controls }
@@ -103,7 +102,6 @@ struct SettingsView: View {
         }
         .tint(Color.gold)
         .preferredColorScheme(.light)
-        .sheet(isPresented: $showPlus) { PlusView() }
     }
 
     // MARK: Thành phần

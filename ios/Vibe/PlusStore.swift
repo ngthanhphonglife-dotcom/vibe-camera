@@ -12,25 +12,18 @@ final class PlusStore: ObservableObject {
     static let entitlementIDs = [monthly, yearly, lifetime]
 
     /// Đọc nhanh ở mọi luồng (lưu đệm).
-    static var isPlusCached: Bool { UserDefaults.standard.bool(forKey: "plus.active") }
+    /// Từ 3.2.0 app bán một lần trên App Store: mọi tính năng đều mở sẵn.
+    static var isPlusCached: Bool { true }
 
     @Published private(set) var products: [Product] = []
-    @Published private(set) var isPlus: Bool = PlusStore.isPlusCached
+    @Published private(set) var isPlus: Bool = true
     @Published private(set) var loaded = false
     @Published var busy = false
     @Published var message: String?
 
     private var updates: Task<Void, Never>?
 
-    init() {
-        updates = Task.detached { [weak self] in
-            for await r in Transaction.updates {
-                if case .verified(let t) = r { await t.finish() }
-                await self?.refresh()
-            }
-        }
-        Task { await load(); await refresh() }
-    }
+    init() {}
 
     func load() async {
         let list = (try? await Product.products(for: PlusStore.ids)) ?? []
