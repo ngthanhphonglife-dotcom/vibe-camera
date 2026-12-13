@@ -44,8 +44,8 @@ jobs:
             shot "-image=$IMGA" -souvenir=stamp -$L; snap ${L}_2_stamp
             shot "-image=$IMGB" -souvenir=polaroid -$L; snap ${L}_3_polaroid
             shot "-image=$IMGA" -souvenir=sticker -$L; snap ${L}_4_sticker
-            shot -tool=filter -preset=f200 -stamp -$L; snap ${L}_5_filter
-            shot -cam -$L; snap ${L}_6_cam
+            shot "-image=$IMGB" -tool=filter -preset=f200 -stamp -$L; snap ${L}_5_filter
+            shot "-image=$IMGA" -tool=film -preset=polar -$L; snap ${L}_6_film
           done
           file shots/*.png | head -3
       - name: Đẩy ảnh thô lên nhánh store-shots
