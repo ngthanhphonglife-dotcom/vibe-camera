@@ -1,4 +1,5 @@
 import SwiftUI
+import StoreKit
 
 /// Màn Cài đặt (mở từ nút điều chỉnh trên thân máy hoặc màn hình chính).
 struct SettingsView: View {
