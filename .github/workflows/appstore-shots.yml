@@ -36,13 +36,16 @@ jobs:
           xcrun simctl privacy "$DEV" grant camera com.ngthanhphonglife.vibe || true
           mkdir -p shots
           shot() { xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo "$@" >/dev/null; sleep 6; }
+          IMGA="$GITHUB_WORKSPACE/ios/Vibe/Samples/sample_outdoor.jpg"
+          IMGB="$GITHUB_WORKSPACE/ios/Vibe/Samples/sample_food.jpg"
+          snap() { xcrun simctl io "$DEV" screenshot "shots/$1.png"; xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true; }
           for L in en vi; do
-            shot -pick -preset=f200 -$L;  xcrun simctl io "$DEV" screenshot shots/${L}_1_pick.png;  xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
-            shot -tool=filter -preset=f200 -stamp -$L; xcrun simctl io "$DEV" screenshot shots/${L}_2_filter.png; xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
-            shot -tool=adjust -preset=vintage -$L; xcrun simctl io "$DEV" screenshot shots/${L}_3_adjust.png; xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
-            shot -tool=film -preset=polar -$L; xcrun simctl io "$DEV" screenshot shots/${L}_4_film.png; xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
-            xcrun simctl launch "$DEV" com.ngthanhphonglife.vibe -demo -intro -$L >/dev/null; sleep 2.2; xcrun simctl io "$DEV" screenshot shots/${L}_5_intro.png; xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
-            shot -settings -$L; xcrun simctl io "$DEV" screenshot shots/${L}_6_settings.png; xcrun simctl terminate "$DEV" com.ngthanhphonglife.vibe || true
+            shot -cam -kit -$L; snap ${L}_1_kit
+            shot "-image=$IMGA" -souvenir=stamp -$L; snap ${L}_2_stamp
+            shot "-image=$IMGB" -souvenir=polaroid -$L; snap ${L}_3_polaroid
+            shot "-image=$IMGA" -souvenir=sticker -$L; snap ${L}_4_sticker
+            shot -tool=filter -preset=f200 -stamp -$L; snap ${L}_5_filter
+            shot -cam -$L; snap ${L}_6_cam
           done
           file shots/*.png | head -3
       - name: Đẩy ảnh thô lên nhánh store-shots
