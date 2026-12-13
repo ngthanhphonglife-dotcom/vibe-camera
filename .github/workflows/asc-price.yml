@@ -1,0 +1,25 @@
+name: ASC price
+on:
+  workflow_dispatch:
+    inputs:
+      apply:
+        description: "1 = đặt giá thật, 0 = chỉ xem"
+        default: "0"
+      target_vnd:
+        description: "Giá mục tiêu (VND)"
+        default: "19000"
+jobs:
+  price:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Price
+        env:
+          KID: ${{ secrets.ASC_KEY_ID }}
+          ISS: ${{ secrets.ASC_ISSUER_ID }}
+          P8: ${{ secrets.ASC_KEY_P8 }}
+          APPLY: ${{ inputs.apply }}
+          TARGET_VND: ${{ inputs.target_vnd }}
+        run: |
+          pip install -q pyjwt cryptography requests
+          python3 tools/asc_price.py
