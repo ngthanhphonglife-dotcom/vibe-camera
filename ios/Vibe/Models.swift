@@ -70,9 +70,6 @@ enum Presets {
         Preset(id: "rain", name: "Mưa", d: A(["saturation": -30, "warmth": -22, "contrast": 12, "fade": 12, "vignette": 24]), shadowTone: [-8, 2, 14]),
         Preset(id: "silver", name: "Bạc", d: A(["contrast": 22, "saturation": -55, "fade": 14, "clarity": 18, "vignette": 16]))
     ]
-    /// Bộ lọc dành cho Vibe PLUS (bản miễn phí giữ 11 bộ lọc còn lại).
-    static let plusIDs: Set<String> = ["sepia", "cine", "drama", "f800", "slide", "neon", "cross", "noir", "dispo", "dream", "hdr", "mint", "rain", "silver"]
-    static func isLocked(_ id: String) -> Bool { plusIDs.contains(id) && !PlusStore.isPlusCached }
 
     /// Bộ lọc có sẵn + bộ màu LUT người dùng nhập.
     static var available: [Preset] {

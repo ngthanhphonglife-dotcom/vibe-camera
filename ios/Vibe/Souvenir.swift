@@ -22,8 +22,6 @@ enum SouvenirKind: String, CaseIterable, Identifiable {
         case .polaroid: return "photo"
         }
     }
-    /// Tem thư và thẻ polaroid miễn phí; vé và tờ sticker thuộc Vibe PLUS.
-    var plus: Bool { self == .ticket || self == .sticker }
 }
 
 enum SouvenirFormat: String, CaseIterable, Identifiable {
@@ -460,7 +458,6 @@ enum Souvenir {
 
 struct SouvenirView: View {
     @ObservedObject private var loc = Loc.shared
-    @ObservedObject private var plus = PlusStore.shared
     let photo: UIImage
     let onClose: () -> Void
 
@@ -469,7 +466,6 @@ struct SouvenirView: View {
     @State private var preview: UIImage?
     @State private var exported: ExportItem?
     @State private var working = false
-    @State private var showPlus = false
     @State private var token = 0
     @FocusState private var typing: Bool
 
@@ -518,13 +514,13 @@ struct SouvenirView: View {
                 ScrollView(.horizontal, showsIndicators: false) {
                     HStack(spacing: 8) {
                         ForEach(SouvenirKind.allCases) { k in
-                            chip(k.title, icon: k.icon, on: opts.kind == k, lock: k.plus && !plus.isPlus) { opts.kind = k }
+                            chip(k.title, icon: k.icon, on: opts.kind == k) { opts.kind = k }
                         }
                     }.padding(.horizontal, 16)
                 }
                 HStack(spacing: 6) {
-                    chip(L("Vẽ tay", "Hand-drawn"), icon: "pencil.and.scribble", on: opts.drawn, lock: false) { opts.drawn.toggle() }
-                    chip(opts.format == .post ? "4:5" : "9:16", icon: opts.format == .post ? "rectangle.portrait" : "iphone", on: false, lock: false) {
+                    chip(L("Vẽ tay", "Hand-drawn"), icon: "pencil.and.scribble", on: opts.drawn) { opts.drawn.toggle() }
+                    chip(opts.format == .post ? "4:5" : "9:16", icon: opts.format == .post ? "rectangle.portrait" : "iphone", on: false) {
                         opts.format = opts.format == .post ? .story : .post
                     }
                     Spacer(minLength: 0)
@@ -565,17 +561,15 @@ struct SouvenirView: View {
         }
         .preferredColorScheme(.light)
         .sheet(item: $exported) { ExportSheet(item: $0, allowSouvenir: false) }
-        .sheet(isPresented: $showPlus) { PlusView() }
         .onAppear { prepareSketch(); refresh() }
         .onChange(of: opts) { _, _ in refresh() }
     }
 
-    private func chip(_ t: String, icon: String, on: Bool, lock: Bool, action: @escaping () -> Void) -> some View {
+    private func chip(_ t: String, icon: String, on: Bool, action: @escaping () -> Void) -> some View {
         Button { Haptics.tap(.light); action() } label: {
             HStack(spacing: 5) {
                 Image(systemName: icon).font(.system(size: 12, weight: .semibold))
                 Text(t).font(.system(size: 13, weight: .semibold)).lineLimit(1).fixedSize()
-                if lock { Text("✦").font(.system(size: 11, weight: .bold)).foregroundStyle(on ? Color.black : Color.gold) }
             }
             .padding(.horizontal, 12).frame(height: 36)
             .background(on ? Color.ink : Color.white, in: Capsule())
@@ -603,7 +597,6 @@ struct SouvenirView: View {
 
     private func share() {
         typing = false
-        if opts.kind.plus && !plus.isPlus { showPlus = true; return }
         working = true
         let o = opts, src = source
         DispatchQueue.global(qos: .userInitiated).async {

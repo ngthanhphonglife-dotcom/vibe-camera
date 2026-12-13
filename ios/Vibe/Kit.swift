@@ -17,7 +17,6 @@ struct CamBody: Identifiable, Equatable {
     var square = false
     var leakStyle = 0
     var forceStamp = false
-    var plus = false
     static func == (a: CamBody, b: CamBody) -> Bool { a.id == b.id }
 }
 
@@ -28,7 +27,6 @@ struct LensKit: Identifiable, Equatable {
     let length: CGFloat   // độ dài ống kính khi vẽ (0.4 ... 1.2)
     let girth: CGFloat    // độ to (0.7 ... 1.1)
     var d = Adjustments()
-    var plus = false
     static func == (a: LensKit, b: LensKit) -> Bool { a.id == b.id }
 }
 
@@ -51,18 +49,17 @@ struct FilmStock: Identifiable, Equatable {
     let iso: Int
     let group: FilmGroup
     let band: Color
-    var plus = true
     var id: String { preset.id }
     var name: String { preset.name }
     static func == (a: FilmStock, b: FilmStock) -> Bool { a.id == b.id }
 }
 
 private func F(_ id: String, _ name: String, _ isoV: Int, _ g: FilmGroup, _ band: Color, _ d: [String: Double],
-               mono: Bool = false, sepia: Bool = false, s: [Double] = [0, 0, 0], h: [Double] = [0, 0, 0], free: Bool = false) -> FilmStock {
+               mono: Bool = false, sepia: Bool = false, s: [Double] = [0, 0, 0], h: [Double] = [0, 0, 0]) -> FilmStock {
     var dd = d
     dd["grain"] = 0   // không thêm hạt
     return FilmStock(preset: Preset(id: "fs:" + id, name: name, d: A(dd), mono: mono, sepia: sepia, shadowTone: s, highlightTone: h),
-                     iso: isoV, group: g, band: band, plus: !free)
+                     iso: isoV, group: g, band: band)
 }
 
 private func rgb(_ r: Double, _ g: Double, _ b: Double) -> Color { Color(red: r / 255, green: g / 255, blue: b / 255) }
@@ -83,29 +80,29 @@ enum Kit {
         CamBody(id: "snap", name: "Snap 27", note: ("Dùng một lần, rò sáng", "Disposable, light leaks"), shape: .snap, film: "fs:sunset",
                 d: A(["leak": 30, "vignette": 18, "glow": 8]), leakStyle: 2, forceStamp: true),
         CamBody(id: "slr", name: "SLR One", note: ("Phim dương, sắc nét", "Slide film, crisp"), shape: .slr, film: "fs:chr100",
-                d: A(["clarity": 8]), plus: true),
+                d: A(["clarity": 8])),
         CamBody(id: "tlr", name: "Twin 6x6", note: ("Chân dung, khung vuông", "Portrait, square"), shape: .tlr, film: "fs:port",
-                d: A(["vignette": 14, "clarity": -6]), square: true, plus: true),
+                d: A(["vignette": 14, "clarity": -6]), square: true),
         CamBody(id: "box", name: "Box 120", note: ("Nâu cổ, khung vuông", "Sepia, square"), shape: .box, film: "fs:sep",
-                d: A(["vignette": 30, "clarity": -14]), square: true, plus: true),
+                d: A(["vignette": 30, "clarity": -14]), square: true),
         CamBody(id: "night", name: "Night Pocket", note: ("Đêm phố, ánh đèn", "City nights, neon glow"), shape: .compact, film: "fs:night8",
-                tone: Color(red: 0.16, green: 0.14, blue: 0.3), plus: true),
+                tone: Color(red: 0.16, green: 0.14, blue: 0.3)),
         CamBody(id: "cine", name: "Cine R", note: ("Điện ảnh, ánh đèn vàng", "Cinema, tungsten light"), shape: .range, film: "fs:c500t",
-                tone: Color(white: 0.16), d: A(["vignette": 10]), plus: true),
+                tone: Color(white: 0.16), d: A(["vignette": 10])),
         CamBody(id: "pastel", name: "Pastel Half", note: ("Nhẹ nhàng, màu kẹo", "Soft candy tones"), shape: .half, film: "fs:pastel",
-                tone: Color(red: 0.93, green: 0.88, blue: 0.9), plus: true),
+                tone: Color(red: 0.93, green: 0.88, blue: 0.9)),
         CamBody(id: "teal", name: "Teal SLR", note: ("Xanh cam điện ảnh", "Teal and orange"), shape: .slr, film: "fs:teal",
-                tone: Color(white: 0.18), plus: true),
+                tone: Color(white: 0.18)),
         CamBody(id: "velvet", name: "Velvet SLR", note: ("Màu đậm, tươi rói", "Deep, saturated color"), shape: .slr, film: "fs:velvet",
-                tone: Color(red: 0.55, green: 0.12, blue: 0.2), plus: true),
+                tone: Color(red: 0.55, green: 0.12, blue: 0.2)),
         CamBody(id: "expired", name: "Old Pocket", note: ("Phim hết hạn, phai màu", "Expired film, faded"), shape: .compact, film: "fs:expired",
-                tone: Color(red: 0.72, green: 0.6, blue: 0.4), plus: true),
+                tone: Color(red: 0.72, green: 0.6, blue: 0.4)),
         CamBody(id: "lomo", name: "Toy 35", note: ("Màu gắt, tối góc mạnh", "Bold color, heavy vignette"), shape: .compact, film: "fs:lomo",
-                tone: Color(red: 0.2, green: 0.45, blue: 0.6), plus: true),
+                tone: Color(red: 0.2, green: 0.45, blue: 0.6)),
         CamBody(id: "ink", name: "Ink SLR", note: ("Đen trắng tương phản cao", "High-contrast mono"), shape: .slr, film: "fs:ink",
-                tone: Color(white: 0.1), plus: true),
+                tone: Color(white: 0.1)),
         CamBody(id: "peach", name: "Peach Instant", note: ("Hồng đào, viền trắng", "Peach tones, white border"), shape: .instant, film: "fs:peach",
-                tone: Color(red: 0.98, green: 0.84, blue: 0.8), frame: .polaroid, plus: true),
+                tone: Color(red: 0.98, green: 0.84, blue: 0.8), frame: .polaroid),
     ]
 
     // 10 ống kính
@@ -118,28 +115,28 @@ enum Kit {
         LensKit(id: "40", name: "40mm Pancake", note: ("Mỏng, tương phản cao", "Slim, punchy"), length: 0.32, girth: 0.86,
                 d: A(["contrast": 6, "sharpness": 8])),
         LensKit(id: "24", name: "24mm f2.8", note: ("Rất rộng, tối góc", "Very wide, vignette"), length: 0.55, girth: 0.92,
-                d: A(["vignette": 18, "sharpness": 10]), plus: true),
+                d: A(["vignette": 18, "sharpness": 10])),
         LensKit(id: "85", name: "85mm f1.8", note: ("Chân dung, da mịn", "Portrait, smooth skin"), length: 0.9, girth: 0.98,
-                d: A(["clarity": -12, "glow": 8, "warmth": 3]), plus: true),
+                d: A(["clarity": -12, "glow": 8, "warmth": 3])),
         LensKit(id: "135", name: "135mm f2.8", note: ("Tele, phẳng và êm", "Tele, flat and calm"), length: 1.15, girth: 0.9,
-                d: A(["contrast": -4, "fade": 6, "clarity": -4]), plus: true),
+                d: A(["contrast": -4, "fade": 6, "clarity": -4])),
         LensKit(id: "fish", name: "Fisheye 8mm", note: ("Mắt cá, tối góc mạnh", "Fisheye, heavy vignette"), length: 0.42, girth: 1.1,
-                d: A(["vignette": 46, "saturation": 6]), plus: true),
+                d: A(["vignette": 46, "saturation": 6])),
         LensKit(id: "soft", name: "Soft 100mm", note: ("Mơ màng, nhòe sáng", "Dreamy, blooming"), length: 0.95, girth: 1.0,
-                d: A(["glow": 36, "clarity": -26, "contrast": -6]), plus: true),
+                d: A(["glow": 36, "clarity": -26, "contrast": -6])),
         LensKit(id: "58", name: "Vintage 58mm", note: ("Ống kính cũ, ấm và mềm", "Old glass, warm and soft"), length: 0.66, girth: 0.88,
-                d: A(["vignette": 22, "glow": 14, "contrast": -6, "fade": 8, "warmth": 5]), plus: true),
+                d: A(["vignette": 22, "glow": 14, "contrast": -6, "fade": 8, "warmth": 5])),
     ]
 
     // 40 loại phim (tên chung)
     static let films: [FilmStock] = [
         // Phim màu
-        F("day100", "Daylight 100", 100, .color, rgb(232, 178, 40), ["contrast": 8, "saturation": 12, "warmth": 8], s: [4, 2, -6], h: [8, 6, -4], free: true),
-        F("day200", "Daylight 200", 200, .color, rgb(230, 140, 40), ["contrast": 10, "saturation": 14, "warmth": 16, "fade": 8, "highlights": -8], s: [6, 4, -8], h: [14, 8, -6], free: true),
-        F("day400", "Daylight 400", 400, .color, rgb(214, 70, 50), ["contrast": 12, "saturation": 10, "warmth": 10, "fade": 6], s: [2, 4, -2], h: [10, 6, -4], free: true),
-        F("honey", "Honey 200", 200, .color, rgb(220, 160, 60), ["warmth": 30, "saturation": 16, "highlights": -10, "glow": 10], s: [8, 2, -10], h: [18, 10, -8], free: true),
-        F("peach", "Peach 160", 160, .color, rgb(240, 160, 140), ["warmth": 12, "tint": 6, "fade": 18, "saturation": -6, "brightness": 6], h: [10, 4, 2], free: true),
-        F("port", "Portrait 400", 400, .color, rgb(200, 120, 90), ["contrast": -6, "saturation": -4, "warmth": 10, "fade": 10, "brightness": 4], s: [4, 2, 0], h: [8, 4, 0], free: true),
+        F("day100", "Daylight 100", 100, .color, rgb(232, 178, 40), ["contrast": 8, "saturation": 12, "warmth": 8], s: [4, 2, -6], h: [8, 6, -4]),
+        F("day200", "Daylight 200", 200, .color, rgb(230, 140, 40), ["contrast": 10, "saturation": 14, "warmth": 16, "fade": 8, "highlights": -8], s: [6, 4, -8], h: [14, 8, -6]),
+        F("day400", "Daylight 400", 400, .color, rgb(214, 70, 50), ["contrast": 12, "saturation": 10, "warmth": 10, "fade": 6], s: [2, 4, -2], h: [10, 6, -4]),
+        F("honey", "Honey 200", 200, .color, rgb(220, 160, 60), ["warmth": 30, "saturation": 16, "highlights": -10, "glow": 10], s: [8, 2, -10], h: [18, 10, -8]),
+        F("peach", "Peach 160", 160, .color, rgb(240, 160, 140), ["warmth": 12, "tint": 6, "fade": 18, "saturation": -6, "brightness": 6], h: [10, 4, 2]),
+        F("port", "Portrait 400", 400, .color, rgb(200, 120, 90), ["contrast": -6, "saturation": -4, "warmth": 10, "fade": 10, "brightness": 4], s: [4, 2, 0], h: [8, 4, 0]),
         F("street", "Street 400", 400, .color, rgb(60, 110, 170), ["contrast": 16, "saturation": -6, "warmth": -4, "clarity": 8], s: [-6, 4, 10], h: [8, 4, -4]),
         F("str800", "Street 800", 800, .color, rgb(40, 70, 130), ["contrast": 18, "saturation": 4, "warmth": -8, "fade": 6], s: [-8, 6, 14], h: [10, 4, -4]),
         F("night8", "Night 800", 800, .color, rgb(70, 50, 140), ["contrast": 18, "exposure": 6, "glow": 22, "saturation": 10], s: [-12, 2, 20], h: [22, -4, 12]),
@@ -149,15 +146,15 @@ enum Kit {
         F("green", "Green 400", 400, .color, rgb(80, 150, 90), ["contrast": 10, "saturation": 6, "tint": -14, "fade": 10], s: [-4, 10, 4], h: [4, 8, -2]),
         F("cream", "Cream 100", 100, .color, rgb(236, 220, 180), ["warmth": 14, "fade": 24, "saturation": -10, "brightness": 8, "contrast": -8], h: [8, 6, 0]),
         // Phim dương
-        F("chr50", "Chrome 50", 50, .slide, rgb(200, 40, 40), ["contrast": 26, "saturation": 44, "brightness": 2, "vignette": 10], free: true),
-        F("chr100", "Chrome 100", 100, .slide, rgb(40, 120, 200), ["contrast": 22, "saturation": 30, "warmth": -6], s: [-4, 0, 8], h: [4, 2, -2], free: true),
+        F("chr50", "Chrome 50", 50, .slide, rgb(200, 40, 40), ["contrast": 26, "saturation": 44, "brightness": 2, "vignette": 10]),
+        F("chr100", "Chrome 100", 100, .slide, rgb(40, 120, 200), ["contrast": 22, "saturation": 30, "warmth": -6], s: [-4, 0, 8], h: [4, 2, -2]),
         F("velvet", "Velvet 50", 50, .slide, rgb(150, 30, 60), ["contrast": 30, "saturation": 56, "shadows": -10]),
         F("sky", "Sky 64", 64, .slide, rgb(90, 170, 230), ["contrast": 18, "saturation": 24, "warmth": -14, "highlights": -10], s: [-6, 2, 12]),
         F("reef", "Reef 100", 100, .slide, rgb(0, 150, 160), ["contrast": 20, "saturation": 30, "tint": -8], s: [-8, 8, 10], h: [2, 6, 2]),
         F("crisp", "Crisp 200", 200, .slide, rgb(250, 200, 0), ["contrast": 24, "saturation": 18, "clarity": 14, "sharpness": 10]),
         // Đen trắng
-        F("mono100", "Mono 100", 100, .mono, rgb(40, 40, 40), ["contrast": 14], mono: true, free: true),
-        F("mono400", "Mono 400", 400, .mono, rgb(20, 20, 20), ["contrast": 22, "clarity": 8], mono: true, free: true),
+        F("mono100", "Mono 100", 100, .mono, rgb(40, 40, 40), ["contrast": 14], mono: true),
+        F("mono400", "Mono 400", 400, .mono, rgb(20, 20, 20), ["contrast": 22, "clarity": 8], mono: true),
         F("grit", "Grit 1600", 1600, .mono, rgb(70, 70, 70), ["contrast": 34, "clarity": 16, "vignette": 18], mono: true),
         F("silverbw", "Silver 50", 50, .mono, rgb(170, 170, 175), ["contrast": 10, "fade": 10, "brightness": 4], mono: true),
         F("ink", "Ink 3200", 3200, .mono, rgb(0, 0, 0), ["contrast": 44, "brightness": -6, "vignette": 30, "clarity": 20], mono: true),
@@ -165,14 +162,14 @@ enum Kit {
         F("softbw", "Soft BW 400", 400, .mono, rgb(140, 140, 140), ["contrast": -4, "fade": 20, "glow": 14], mono: true),
         F("sep", "Sepia 100", 100, .mono, rgb(150, 100, 60), ["contrast": 8, "fade": 12], mono: true, sepia: true),
         // Điện ảnh
-        F("c50d", "Cine 50D", 50, .cine, rgb(210, 170, 90), ["contrast": 14, "saturation": -4, "vignette": 14], s: [-6, 6, 12], h: [16, 8, -8], free: true),
+        F("c50d", "Cine 50D", 50, .cine, rgb(210, 170, 90), ["contrast": 14, "saturation": -4, "vignette": 14], s: [-6, 6, 12], h: [16, 8, -8]),
         F("c250d", "Cine 250D", 250, .cine, rgb(190, 140, 70), ["contrast": 18, "saturation": -8, "vignette": 18, "fade": 6], s: [-8, 10, 16], h: [20, 8, -12]),
         F("c500t", "Cine 500T", 500, .cine, rgb(60, 90, 160), ["contrast": 16, "warmth": -16, "glow": 16, "vignette": 16], s: [-10, 4, 22], h: [18, 2, 6]),
         F("teal", "Teal 500", 500, .cine, rgb(0, 128, 128), ["contrast": 22, "saturation": -6, "vignette": 20], s: [-12, 14, 22], h: [26, 10, -16]),
         F("noir8", "Noir 800T", 800, .cine, rgb(90, 20, 30), ["contrast": 30, "saturation": -30, "vignette": 30, "shadows": -14], s: [-6, 0, 10], h: [12, 4, -6]),
         F("bleach", "Bleach 200", 200, .cine, rgb(160, 160, 150), ["contrast": 36, "saturation": -40, "clarity": 18]),
         // Đặc biệt
-        F("cross", "Cross 200", 200, .special, rgb(230, 220, 40), ["contrast": 24, "saturation": 12], s: [-6, 16, 22], h: [30, 14, -22], free: true),
+        F("cross", "Cross 200", 200, .special, rgb(230, 220, 40), ["contrast": 24, "saturation": 12], s: [-6, 16, 22], h: [30, 14, -22]),
         F("expired", "Expired 400", 400, .special, rgb(170, 120, 150), ["fade": 30, "saturation": -16, "tint": 10, "warmth": 10, "contrast": -6], s: [8, -2, 10], h: [10, 8, -10]),
         F("redscale", "Redscale 100", 100, .special, rgb(200, 40, 0), ["warmth": 60, "saturation": 10, "contrast": 14, "tint": 8], s: [20, 0, -20], h: [30, 10, -24]),
         F("infra", "Infra 400", 400, .special, rgb(230, 80, 140), ["tint": 30, "saturation": 18, "contrast": 12], s: [10, -10, 14], h: [20, -6, 10]),
@@ -183,7 +180,7 @@ enum Kit {
     /// Phim có sẵn + LUT người dùng (mỗi LUT là một "cuộn phim").
     static var allFilms: [FilmStock] {
         films + LUTStore.shared.names.map {
-            FilmStock(preset: Preset(id: "lut:" + $0, name: $0), iso: 100, group: .mine, band: Color.gold, plus: false)
+            FilmStock(preset: Preset(id: "lut:" + $0, name: $0), iso: 100, group: .mine, band: Color.gold)
         }
     }
 
@@ -199,10 +196,6 @@ enum Kit {
         let p = code.dropFirst(4).split(separator: "|", maxSplits: 2).map(String.init)
         guard p.count == 3 else { return nil }
         return (body(p[0]), lens(p[1]), film(p[2]))
-    }
-
-    static func isLocked(_ b: CamBody, _ l: LensKit, _ f: FilmStock) -> Bool {
-        !PlusStore.isPlusCached && (b.plus || l.plus || f.plus)
     }
 
     static func title(_ code: String) -> String {
@@ -262,7 +255,6 @@ final class KitStore: ObservableObject {
     var lens: LensKit { Kit.lenses[0] }
     var film: FilmStock { Kit.film(body.film) }
     var code: String { Kit.code(body, lens, film) }
-    var locked: Bool { body.plus && !PlusStore.isPlusCached }
     var state: EditState { Kit.state(body, lens, film) }
 
     /// Trừ một kiểu; hết cuộn thì tự lắp cuộn mới. Trả về true nếu vừa lắp cuộn mới.
@@ -436,7 +428,6 @@ struct KitBar: View {
                 VStack(alignment: .leading, spacing: 2) {
                     Text("CAMERA").font(.system(size: 8, weight: .semibold, design: .monospaced)).tracking(1.6).foregroundStyle(.secondary)
                     HStack(spacing: 4) {
-                        if kit.locked { Text("✦").font(.system(size: 11, weight: .bold)) }
                         Text(kit.body.name).font(.system(size: 15, weight: .bold))
                     }
                     .foregroundStyle(Color.gold)
@@ -542,7 +533,7 @@ struct KitPicker: View {
                 .padding(.horizontal, 16).padding(.bottom, 8)
             }
             Button { Haptics.tap(.rigid); dismiss() } label: {
-                Text(L("Chụp với \(kit.body.name)", "Shoot with \(kit.body.name)") + (kit.locked ? "  ✦" : ""))
+                Text(L("Chụp với \(kit.body.name)", "Shoot with \(kit.body.name)"))
                     .font(.system(size: 16, weight: .bold))
                     .frame(maxWidth: .infinity).frame(height: 50)
                     .background(Color.gold, in: RoundedRectangle(cornerRadius: 14))
@@ -574,10 +565,6 @@ struct KitPicker: View {
                 ZStack(alignment: .topTrailing) {
                     BodyIcon(shape: b.shape, tone: b.tone, on: on).frame(height: 54).frame(maxWidth: .infinity)
                         .opacity(on ? 1 : 0.7)
-                    if b.plus && !PlusStore.isPlusCached {
-                        Image(systemName: "lock.fill").font(.system(size: 8, weight: .bold))
-                            .frame(width: 16, height: 16).background(Color.gold, in: Circle()).foregroundStyle(.black)
-                    }
                 }
                 .padding(6)
                 .background(RoundedRectangle(cornerRadius: 10).fill(on ? Color.white.opacity(0.08) : .clear))

@@ -67,7 +67,6 @@ struct HomeView: View {
     @ObservedObject private var loc = Loc.shared
     @State private var route: Route?
     @State private var settingsOpen = false
-    @State private var plusOpen = false
     @State private var pickerItem: PhotosPickerItem?
     @State private var souvenirItem: PhotosPickerItem?
 
@@ -115,7 +114,6 @@ struct HomeView: View {
             .padding(.horizontal, 20)
         }
         .sheet(isPresented: $settingsOpen) { SettingsView() }
-        .sheet(isPresented: $plusOpen) { PlusView() }
         .fullScreenCover(item: $route) { r in
             switch r {
             case .camera:
@@ -145,7 +143,6 @@ struct HomeView: View {
                 if args.contains("-en") { Loc.shared.lang = "en" }
                 if args.contains("-vi") { Loc.shared.lang = "vi" }
                 if args.contains("-settings") { settingsOpen = true; return }
-                if args.contains("-plus") { plusOpen = true; return }
                 if let a = args.first(where: { $0.hasPrefix("-souvenir=") }) {
                     var img = DemoSupport.sampleImage()
                     if let b = args.first(where: { $0.hasPrefix("-image=") }), let u = UIImage(contentsOfFile: String(b.dropFirst(7))) { img = u }

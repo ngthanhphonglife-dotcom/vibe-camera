@@ -27,8 +27,6 @@ struct CameraView: View {
     @State private var presetID = "none"
     @State private var grid = AppSettings.shared.defaultGrid
     @State private var settingsOpen = false
-    @State private var showPlus = false
-    @ObservedObject private var plus = PlusStore.shared
     @State private var timer = 0
     @State private var stamp = false
     @State private var countdown = 0
@@ -80,7 +78,6 @@ struct CameraView: View {
             showHist = AppSettings.shared.defaultHist
             cam.histogramOn = showHist
         }) { SettingsView() }
-        .sheet(isPresented: $showPlus) { PlusView() }
         .onChange(of: presetID) { _, v in cam.livePreset = v }
         .onChange(of: kit.code) { _, _ in syncKit() }
         .sheet(isPresented: $kitOpen) {
@@ -137,15 +134,15 @@ struct CameraView: View {
     private var styleRibbon: some View {
         let list = VirtualCamera.available
         return VStack(spacing: 3) {
-            LabelDrum(labels: list.map { ($0.locked ? "✦" : "") + tr($0.name).uppercased() },
+            LabelDrum(labels: list.map { tr($0.name).uppercased() },
                       index: Binding(get: { list.firstIndex(where: { $0.presetID == presetID }) ?? 0 },
                                      set: { presetID = list[max(0, min(list.count - 1, $0))].presetID }),
                       vertical: false, spacing: 0.58, step: 42, fontSize: 12)
                 .frame(height: 40)
             if let c = list.first(where: { $0.presetID == presetID }) {
-                Text(c.locked ? c.code + " · PLUS" : c.code)
+                Text(c.code)
                     .font(.system(size: 9, weight: .semibold, design: .monospaced)).tracking(1.5)
-                    .foregroundStyle(c.locked ? Color.gold : .secondary)
+                    .foregroundStyle(.secondary)
             }
         }
         .padding(.horizontal, 14)
@@ -534,7 +531,6 @@ struct CameraView: View {
     }
 
     private func shoot() {
-        if kit.locked { showPlus = true; return }
         shooting = true
         Task {
             if timer > 0 {

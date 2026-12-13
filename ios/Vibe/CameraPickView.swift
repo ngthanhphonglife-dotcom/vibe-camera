@@ -61,7 +61,6 @@ struct VirtualCamera: Identifiable, Equatable {
                 .map { VirtualCamera(id: "lut:" + $0, name: $0, code: "LUT", presetID: "lut:" + $0) }
     }
 
-    var locked: Bool { Presets.isLocked(presetID) }
 }
 
 struct CameraPickView: View {
@@ -78,8 +77,6 @@ struct CameraPickView: View {
     @State private var exported: ExportItem?
     @State private var exporting = false
     @State private var developed = false
-    @State private var showPlus = false
-    @ObservedObject private var plus = PlusStore.shared
 
     init(image: UIImage, presetID: String, stamp: Bool, onRetake: @escaping () -> Void, onEdit: @escaping (EditorModel) -> Void) {
         self.image = image
@@ -190,7 +187,6 @@ struct CameraPickView: View {
             }
         }
         .sheet(item: $exported) { ExportSheet(item: $0) }
-        .sheet(isPresented: $showPlus) { PlusView() }
         .onAppear {
             buildThumbs()
             withAnimation(.easeOut(duration: 1.1).delay(0.1)) { developed = true }
@@ -204,7 +200,6 @@ struct CameraPickView: View {
     private func cameraCard(_ c: VirtualCamera) -> some View {
         let on = c.id == selected
         return Button {
-            if c.locked { showPlus = true; return }
             selected = c.id
             var s = model.state
             c.apply(to: &s, userStamp: userStamp)
@@ -221,11 +216,6 @@ struct CameraPickView: View {
                         .overlay(RoundedRectangle(cornerRadius: 16).stroke(on ? Color.gold : Color.black.opacity(0.08), lineWidth: on ? 2.5 : 1))
                         .shadow(color: .black.opacity(0.08), radius: 4, y: 2)
                     RoundedRectangle(cornerRadius: 3).fill(Color.ink).frame(width: 14, height: 10).padding(10)
-                    if c.locked {
-                        Image(systemName: "lock.fill").font(.system(size: 10, weight: .bold))
-                            .frame(width: 20, height: 20).background(Color.gold, in: Circle())
-                            .foregroundStyle(Color.black).offset(x: 6, y: -6)
-                    }
                     ZStack {
                         Circle().fill(Color.ink).frame(width: 62, height: 62)
                         Circle().stroke(Color(white: 0.3), style: StrokeStyle(lineWidth: 3, dash: [2, 2]))

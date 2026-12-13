@@ -1,5 +1,4 @@
 import SwiftUI
-import StoreKit
 
 /// Màn Cài đặt (mở từ nút điều chỉnh trên thân máy hoặc màn hình chính).
 struct SettingsView: View {
@@ -10,8 +9,6 @@ struct SettingsView: View {
     @ObservedObject private var stats = AppStats.shared
     @ObservedObject private var luts = LUTStore.shared
     @State private var page: Page?
-    @State private var showPlus = false
-    @ObservedObject private var plus = PlusStore.shared
 
     enum Page: String, Identifiable { case styles, capture, controls, guide, privacy, achievements; var id: String { rawValue } }
 
@@ -105,38 +102,6 @@ struct SettingsView: View {
     }
 
     // MARK: Thành phần
-
-    private var plusCard: some View {
-        VStack(alignment: .leading, spacing: 0) {
-            HStack {
-                VStack(alignment: .leading, spacing: 4) {
-                    HStack(spacing: 8) {
-                        Text("Vibe").font(.system(size: 28, weight: .heavy, design: .serif))
-                        Text("PLUS").font(.system(size: 16, weight: .heavy, design: .rounded))
-                            .padding(.horizontal, 10).padding(.vertical, 3)
-                            .overlay(Capsule().stroke(Color.ink, lineWidth: 2.5))
-                    }
-                    Text(L("Mở khóa thêm tính năng & ủng hộ Vibe", "Unlock more features & support Vibe"))
-                        .font(.system(size: 14))
-                }
-                Spacer()
-                Image(systemName: "sparkles").font(.system(size: 30, weight: .semibold)).foregroundStyle(Color.gold)
-            }
-            .padding(18)
-            .background(LinearGradient(colors: [Color.goldLight.opacity(0.9), Color.white], startPoint: .topLeading, endPoint: .bottomTrailing))
-            HStack {
-                Text(plus.isPlus ? L("Bạn đang là thành viên PLUS", "You're a PLUS member") : L("Mua một lần 19.000đ, dùng trọn đời", "One-time purchase, yours for life")).font(.system(size: 14))
-                Spacer()
-                Text(plus.isPlus ? L("QUẢN LÝ", "MANAGE") : L("XEM GÓI", "SEE PLANS")).font(.system(size: 10, weight: .bold, design: .monospaced)).foregroundStyle(Color.gold)
-                Image(systemName: "chevron.right").font(.system(size: 12, weight: .semibold)).foregroundStyle(Color.gold)
-            }
-            .padding(.horizontal, 18).padding(.vertical, 12)
-            .background(Color.white)
-        }
-        .foregroundStyle(Color.ink)
-        .clipShape(RoundedRectangle(cornerRadius: 20))
-        .shadow(color: .black.opacity(0.06), radius: 10, y: 4)
-    }
 
     private func bigRow(icon: String, tint: Color, title: String, sub: String, action: @escaping () -> Void) -> some View {
         Button(action: action) {
