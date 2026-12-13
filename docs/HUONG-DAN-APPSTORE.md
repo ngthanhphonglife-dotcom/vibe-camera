@@ -93,18 +93,9 @@ App → **iOS App** → phiên bản **1.0 Prepare for Submission**:
 
 ---
 
-## Giai đoạn 5. Gói trả phí (làm sau khi bản 1.0 lên store)
+## Giai đoạn 5. Giá bán
 
-Bạn muốn 3 gói: 1 tháng, 1 năm, vĩnh viễn.
-1. App Store Connect → **Business**: ký **Paid Apps Agreement**, điền thông tin ngân hàng và thuế (cần tài khoản ngân hàng nhận USD/VND và mã số thuế).
-2. App → **Monetization → Subscriptions**: tạo nhóm đăng ký có 2 gói (1 tháng, 1 năm). **Monetization → In-App Purchases**: tạo 1 sản phẩm **Non-Consumable** cho gói vĩnh viễn.
-3. Dùng **RevenueCat** (SDK cho Capacitor) để quản lý quyền Pro. Trong code đã có sẵn lớp `Plan` (free / month / year / lifetime) để gắn vào.
-4. Mua trong app trên iOS **bắt buộc** dùng hệ thống của Apple (phí 15% nếu thuộc Small Business Program, nếu không là 30%). Xem lại điều kiện trên trang Apple trước khi đăng ký.
-5. Phải có nút **Khôi phục giao dịch (Restore Purchases)** và mô tả rõ giá, thời hạn, cách hủy đăng ký.
-
-Về thuế khi có doanh thu: xem lại phần mình đã tổng hợp trước đó (ngưỡng miễn thuế cá nhân kinh doanh hiện là 1 tỷ đồng/năm, nhưng hãy xác nhận với cơ quan thuế khi gần chạm ngưỡng).
-
----
+Vibe Camera là app **trả phí một lần** trên App Store (giá khoảng 19.000đ), không có đăng ký và không có mua trong app. Đặt giá bằng workflow `ASC price` (tools/asc_price.py).
 
 ## Cập nhật phiên bản sau này
 1. Sửa `src/index.html`, tăng `version` trong `package.json`.

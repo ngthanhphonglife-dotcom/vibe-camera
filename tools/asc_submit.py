@@ -1,7 +1,7 @@
 """Chuẩn bị toàn bộ hồ sơ App Store cho Vibe Camera và (tuỳ chọn) nộp duyệt. Chạy lại an toàn."""
 import os, re, sys, glob, json, time, hashlib, requests
 sys.path.insert(0, os.path.dirname(__file__))
-import asc_iap as A
+import asc_api as A
 call, all_pages, BASE = A.call, A.all_pages, A.BASE
 
 APP = A.APP_ID

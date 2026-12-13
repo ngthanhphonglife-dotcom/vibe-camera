@@ -1,7 +1,7 @@
 """Xem / đặt giá bán app (bán một lần). APPLY=1 mới đặt giá; mặc định chỉ liệt kê."""
 import os, sys
 sys.path.insert(0, os.path.dirname(__file__))
-from asc_iap import call, all_pages, APP_ID
+from asc_api import call, all_pages, APP_ID
 
 TARGET = float(os.environ.get("TARGET_VND", "19000"))
 TERR = os.environ.get("BASE_TERR", "VNM")
