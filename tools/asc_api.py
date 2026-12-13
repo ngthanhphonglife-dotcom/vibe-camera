@@ -12,8 +12,12 @@ def token():
 
 
 def call(method, path, body=None, ok=(200, 201, 204)):
-    r = requests.request(method, BASE + path, headers={"Authorization": "Bearer " + token(), "Content-Type": "application/json"},
-                         data=json.dumps(body) if body is not None else None)
+    for attempt in range(4):
+        r = requests.request(method, BASE + path, headers={"Authorization": "Bearer " + token(), "Content-Type": "application/json"},
+                             data=json.dumps(body) if body is not None else None)
+        if r.status_code == 401 and attempt < 3:
+            time.sleep(3 * (attempt + 1)); continue
+        break
     if r.status_code not in ok:
         print("!!", method, path, r.status_code, r.text[:4000])
         return None

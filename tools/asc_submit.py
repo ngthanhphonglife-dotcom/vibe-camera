@@ -225,6 +225,10 @@ cur = call("GET", f"/v1/appStoreVersions/{vid}/appStoreReviewDetail", ok=(200, 4
 if os.path.exists(vp) and cur and cur.get("data"):
     rid = cur["data"]["id"]
     olds = all_pages(f"/v1/appStoreReviewDetails/{rid}/appStoreReviewAttachments")
+    for o in olds:  # xóa tệp bị kẹt giữa chừng
+        if (o["attributes"].get("assetDeliveryState") or {}).get("state") != "COMPLETE":
+            call("DELETE", f"/v1/appStoreReviewAttachments/{o['id']}", ok=(200, 204)); print("  xóa tệp kẹt")
+    olds = all_pages(f"/v1/appStoreReviewDetails/{rid}/appStoreReviewAttachments")
     if any(o["attributes"].get("fileName") == "Vibe_Camera_App_Review.mp4" and o["attributes"].get("assetDeliveryState", {}).get("state") == "COMPLETE" for o in olds):
         print("  đã có video")
     else:
