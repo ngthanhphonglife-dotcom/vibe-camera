@@ -27,8 +27,8 @@ def block(title):
 LOCALES = {"en-US": block("Tiếng Anh (en-US)"), "vi": block("Tiếng Việt (vi)")}
 SHOTPREFIX = {"en-US": "en_", "vi": "vi_"}
 WHATS_NEW = {
-    "en-US": "New: 18 film cameras, each with its own look and 3 sample photos to preview; no grain; a new Souvenir mode (stamp, ticket, sticker sheet, polaroid) to share on Instagram, Zalo, Facebook and TikTok. Every feature is now included with the one-time purchase.",
-    "vi": "Mới: 18 máy ảnh phim, mỗi máy một màu riêng kèm 3 ảnh mẫu để xem trước; bỏ hạt; chế độ Đồ lưu niệm (tem thư, vé, tờ sticker, thẻ polaroid) để chia sẻ lên Instagram, Zalo, Facebook, TikTok. Mua một lần là dùng đủ mọi tính năng.",
+    "en-US": "Cleanup: removed every in-app purchase leftover. Vibe Camera is a one-time paid app with all cameras and features included.",
+    "vi": "Dọn dẹp: bỏ hoàn toàn phần mua trong app. Vibe Camera trả phí một lần, dùng đủ mọi máy ảnh và tính năng.",
 }
 
 def step(s): print("\n==", s)
@@ -240,7 +240,20 @@ if os.path.exists(vp) and cur and cur.get("data"):
 
 # ---- 7. từ 3.2.0 app bán một lần, không còn gói mua trong app
 step("in-app purchase")
-print("  bỏ qua (app trả phí một lần)")
+iaps = all_pages(f"/v1/apps/{APP}/inAppPurchasesV2?limit=200")
+for x in iaps:
+    pid, st_ = x["attributes"].get("productId"), x["attributes"].get("state")
+    r = call("DELETE", f"/v2/inAppPurchases/{x['id']}", ok=(200, 204))
+    if r is not None:
+        print("  đã xóa gói", pid); continue
+    print("  không xóa được", pid, st_, "-> gỡ khỏi bán")
+    av = call("GET", f"/v2/inAppPurchases/{x['id']}/inAppPurchaseAvailability", ok=(200, 404))
+    if av and av.get("data"):
+        call("POST", "/v1/inAppPurchaseAvailabilities", {"data": {"type": "inAppPurchaseAvailabilities",
+             "attributes": {"availableInNewTerritories": False},
+             "relationships": {"inAppPurchase": {"data": {"type": "inAppPurchases", "id": x["id"]}},
+                               "availableTerritories": {"data": []}}}})
+if not iaps: print("  không có gói mua trong app")
 
 # ---- 8. kiểm tra còn thiếu gì
 step("còn thiếu")
