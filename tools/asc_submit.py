@@ -27,8 +27,8 @@ def block(title):
 LOCALES = {"en-US": block("Tiếng Anh (en-US)"), "vi": block("Tiếng Việt (vi)")}
 SHOTPREFIX = {"en-US": "en_", "vi": "vi_"}
 WHATS_NEW = {
-    "en-US": "New: free retouch tools (skin, face, body, background, object removal), drag & zoom crop, more fonts, cleaner film looks, and a single one-time Vibe PLUS purchase.",
-    "vi": "Mới: công cụ làm đẹp miễn phí (da, mặt, dáng, nền, xóa vật thể), cắt ảnh kéo và thu phóng, thêm kiểu chữ, bộ lọc phim sạch hạt hơn, và Vibe PLUS chỉ một lần mua.",
+    "en-US": "New: 18 film cameras, each with its own look and 3 sample photos to preview; no grain; a new Souvenir mode (stamp, ticket, sticker sheet, polaroid) to share on Instagram, Zalo, Facebook and TikTok. Every feature is now included with the one-time purchase.",
+    "vi": "Mới: 18 máy ảnh phim, mỗi máy một màu riêng kèm 3 ảnh mẫu để xem trước; bỏ hạt; chế độ Đồ lưu niệm (tem thư, vé, tờ sticker, thẻ polaroid) để chia sẻ lên Instagram, Zalo, Facebook, TikTok. Mua một lần là dùng đủ mọi tính năng.",
 }
 
 def step(s): print("\n==", s)
@@ -54,11 +54,11 @@ if not ver:
     if ed:
         ver = (call("PATCH", f"/v1/appStoreVersions/{ed['id']}", {"data": {"type": "appStoreVersions", "id": ed["id"], "attributes": {"versionString": VERSION}}}) or {}).get("data")
     else:
-        ver = (call("POST", "/v1/appStoreVersions", {"data": {"type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": VERSION, "releaseType": "AFTER_APPROVAL"},
+        ver = (call("POST", "/v1/appStoreVersions", {"data": {"type": "appStoreVersions", "attributes": {"platform": "IOS", "versionString": VERSION, "releaseType": "MANUAL"},
                "relationships": {"app": {"data": {"type": "apps", "id": APP}}}}}) or {}).get("data")
 if not ver: sys.exit("không tạo được phiên bản")
 vid = ver["id"]
-call("PATCH", f"/v1/appStoreVersions/{vid}", {"data": {"type": "appStoreVersions", "id": vid, "attributes": {"copyright": "2026 Nguyen Thanh Phong", "releaseType": "AFTER_APPROVAL"}}}, ok=(200,))
+call("PATCH", f"/v1/appStoreVersions/{vid}", {"data": {"type": "appStoreVersions", "id": vid, "attributes": {"copyright": "2026 Nguyen Thanh Phong", "releaseType": "MANUAL"}}}, ok=(200,))
 if build:
     call("PATCH", f"/v1/appStoreVersions/{vid}/relationships/build", {"data": {"type": "builds", "id": build["id"]}}, ok=(200, 204))
     print("  build attached")
@@ -169,25 +169,31 @@ if not have_price:
 
 # ---- 6. thông tin cho người duyệt
 step("review detail")
+if not PHONE:  # lấy lại số điện thoại đã khai ở phiên bản trước
+    for v in vers:
+        if v["id"] == vid: continue
+        d = call("GET", f"/v1/appStoreVersions/{v['id']}/appStoreReviewDetail", ok=(200, 404))
+        ph = ((d or {}).get("data") or {}).get("attributes", {}).get("contactPhone")
+        if ph:
+            PHONE = ph; print("  dùng lại số liên hệ của", v["attributes"]["versionString"]); break
 if PHONE:
     notes = (
         "1) SCREEN RECORDING: attached to this submission (recorded on a physical iPhone running the latest iOS). It starts from launching the app and shows: "
-        "taking a photo with a film look, picking a photo, editing (filters, crop, text, retouch), saving, and the Vibe PLUS purchase / restore screen. "
+        "taking a photo with a film look, picking a photo, editing (filters, crop, text, retouch), saving, and sharing. "
         "The app has NO account registration, login or account deletion, and NO user-generated content or social features.\n\n"
         "2) PURPOSE AND AUDIENCE: Vibe Camera is a film-style camera and simple photo editor for everyday iPhone users (especially people who like a "
         "soft film look). It solves the problem of getting a nice look quickly without complicated editing apps: one tap on a film filter, easy crop, text, and free "
         "on-device retouch tools (skin smoothing, face and body reshape, background blur or replace, small object removal).\n\n"
         "3) HOW TO USE: No setup, login or sample files are needed. Allow Camera access to shoot, or tap the photo button to pick an image from the library. "
-        "Main features: the camera screen (choose a film camera at the bottom), the editor (tabs: Filter, Retouch, Adjust, Film, Crop, Text) and the Vibe PLUS screen "
-        "(Settings > Vibe PLUS). For retouch, use a photo with a clear face; body and background tools need a person visible from shoulders to feet.\n\n"
+        "Main features: the camera screen (choose a film camera at the bottom), the editor (tabs: Filter, Retouch, Adjust, Film, Crop, Text) and the Souvenir mode (home screen). "
+        "For retouch, use a photo with a clear face; body and background tools need a person visible from shoulders to feet.\n\n"
         "4) EXTERNAL SERVICES: None. All processing runs on the device. The app uses only Apple frameworks: AVFoundation (camera), Core Image (filters), "
-        "Vision (on-device face, body and person segmentation for retouch) and StoreKit 2 (the in-app purchase handled by Apple). "
+        "Vision (on-device face, body and person segmentation for retouch) and "
         "No servers, no analytics, no ads, no AI cloud services, no data leaves the device.\n\n"
         "5) REGIONS: The app and its features are identical in all regions. The interface is available in Vietnamese and English.\n\n"
         "6) REGULATED INDUSTRY / THIRD-PARTY MATERIAL: Not applicable. The app is not in a regulated industry and includes no third-party protected material "
         "(all filters, icons and artwork are original).\n\n"
-        "IN-APP PURCHASE: Vibe PLUS Lifetime (non-consumable, com.ngthanhphonglife.vibe.plus.lifetime) unlocks extra film cameras. Everything else is free. "
-        "The purchase is submitted together with this app version."
+        "PRICING: From this version Vibe Camera is a paid app (one-time price, no subscription). There is NO in-app purchase, so no sandbox account is needed; every feature is unlocked after download."
     )
     attrs = {"contactFirstName": FIRST, "contactLastName": LAST, "contactPhone": PHONE, "contactEmail": EMAIL, "demoAccountRequired": False, "notes": notes}
     cur = call("GET", f"/v1/appStoreVersions/{vid}/appStoreReviewDetail", ok=(200, 404))
@@ -220,55 +226,9 @@ if os.path.exists(vp) and cur and cur.get("data"):
             r = call("PATCH", f"/v1/appStoreReviewAttachments/{aid}", {"data": {"type": "appStoreReviewAttachments", "id": aid, "attributes": {"uploaded": True, "sourceFileChecksum": hashlib.md5(data).hexdigest()}}})
             print("  đã tải video", "ok" if r else "LỖI")
 
-# ---- 7. gói mua trong app (phải gửi duyệt cùng phiên bản app)
+# ---- 7. từ 3.2.0 app bán một lần, không còn gói mua trong app
 step("in-app purchase")
-IAP_SHOT = os.path.join(ROOT, "docs/store/iap_review.png")
-iaps = {x["attributes"]["productId"]: x for x in all_pages(f"/v1/apps/{APP}/inAppPurchasesV2?limit=200")}
-life = iaps.get("com.ngthanhphonglife.vibe.plus.lifetime")
-def iap_state():
-    j = call("GET", f"/v2/inAppPurchases/{life['id']}", ok=(200,))
-    return (j or {}).get("data", {}).get("attributes", {}).get("state")
-if not life:
-    print("  KHÔNG thấy gói lifetime")
-else:
-    iid = life["id"]
-    print("  lifetime trước:", iap_state())
-    # tên + mô tả hiển thị
-    locs = {l["attributes"]["locale"]: l for l in all_pages(f"/v2/inAppPurchases/{iid}/inAppPurchaseLocalizations")}
-    for loc, (nm, ds) in {"en-US": ("Vibe PLUS Lifetime", "Unlock everything once, yours forever."),
-                          "vi": ("Vibe PLUS Trọn đời", "Mua một lần, dùng trọn đời.")}.items():
-        if loc not in locs:
-            call("POST", "/v1/inAppPurchaseLocalizations", {"data": {"type": "inAppPurchaseLocalizations",
-                 "attributes": {"locale": loc, "name": nm, "description": ds},
-                 "relationships": {"inAppPurchaseV2": {"data": {"type": "inAppPurchases", "id": iid}}}}})
-            print("  thêm tên", loc)
-    # bán ở mọi quốc gia
-    av = call("GET", f"/v2/inAppPurchases/{iid}/inAppPurchaseAvailability", ok=(200, 404))
-    if not av or not av.get("data"):
-        terr = [{"type": "territories", "id": t["id"]} for t in all_pages("/v1/territories?limit=200")]
-        call("POST", "/v1/inAppPurchaseAvailabilities", {"data": {"type": "inAppPurchaseAvailabilities",
-             "attributes": {"availableInNewTerritories": True},
-             "relationships": {"inAppPurchase": {"data": {"type": "inAppPurchases", "id": iid}},
-                               "availableTerritories": {"data": terr}}}})
-        print("  đặt bán ở", len(terr), "quốc gia")
-    # ghi chú + ảnh màn hình cho người duyệt (thay bằng màn Vibe PLUS hiện tại)
-    call("PATCH", f"/v2/inAppPurchases/{iid}", {"data": {"type": "inAppPurchases", "id": iid, "attributes": {
-         "reviewNote": "Open the app > Settings (gear) > Vibe PLUS. One non-consumable lifetime purchase (19,000 VND). Restore Purchases is on the same screen."}}})
-    old = call("GET", f"/v2/inAppPurchases/{iid}/appStoreReviewScreenshot", ok=(200, 404))
-    if old and old.get("data"):
-        call("DELETE", f"/v1/inAppPurchaseAppStoreReviewScreenshots/{old['data']['id']}", ok=(204, 200, 404))
-    A.SHOT = IAP_SHOT
-    A.upload_shot("inAppPurchaseAppStoreReviewScreenshots", "inAppPurchaseV2", iid)
-    time.sleep(5)
-    st = iap_state()
-    print("  lifetime sau:", st)
-    if SUBMIT and st in ("READY_TO_SUBMIT", "DEVELOPER_ACTION_NEEDED", "REJECTED"):
-        r = call("POST", "/v1/inAppPurchaseSubmissions", {"data": {"type": "inAppPurchaseSubmissions",
-                 "relationships": {"inAppPurchaseV2": {"data": {"type": "inAppPurchases", "id": iid}}}}}, ok=(200, 201, 409))
-        print("  gửi duyệt IAP", "ok" if r is not None else "LỖI")
-        print("  lifetime cuối:", iap_state())
-    elif SUBMIT and st not in ("WAITING_FOR_REVIEW", "IN_REVIEW", "APPROVED"):
-        sys.exit(f"IAP chưa sẵn sàng để gửi duyệt (state={st}); dừng, chưa nộp app.")
+print("  bỏ qua (app trả phí một lần)")
 
 # ---- 8. kiểm tra còn thiếu gì
 step("còn thiếu")

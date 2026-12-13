@@ -1,6 +1,6 @@
 # Hồ sơ App Store — Vibe Camera
 
-Category: Photo & Video (phụ: Lifestyle). Age rating: 4+. Giá app: Miễn phí (có mua trong app).
+Category: Photo & Video (phụ: Lifestyle). Age rating: 4+. Giá app: trả phí một lần (~19.000đ), không mua trong app.
 
 ## Tiếng Anh (en-US)
 **Name (≤30):** Vibe Camera
@@ -29,8 +29,8 @@ EDIT
 PRIVATE BY DESIGN
 • Everything runs on your iPhone. No uploads, no ads, no tracking.
 
-VIBE PLUS (optional)
-Unlock extra film cameras with a single one-time purchase (Vibe PLUS Lifetime, 19,000 VND). No subscription, no renewals.
+ONE-TIME PURCHASE
+Pay once, get every camera and feature. No subscription, no in-app purchases, no ads.
 
 ## Tiếng Việt (vi)
 **Name:** Vibe Camera
@@ -59,11 +59,11 @@ CHỈNH SỬA
 RIÊNG TƯ
 • Mọi thứ chạy ngay trên iPhone. Không tải ảnh lên, không quảng cáo, không theo dõi.
 
-VIBE PLUS (tùy chọn)
-Mở khóa thêm máy phim bằng một lần mua duy nhất (Vibe PLUS trọn đời, 19.000đ). Không đăng ký, không tự gia hạn.
+MUA MỘT LẦN
+Trả một lần, dùng đủ mọi máy ảnh và tính năng. Không đăng ký, không mua trong app, không quảng cáo.
 
 ## Điền trong App Store Connect
 - Privacy Policy URL: trang `privacy.html` (xem docs/privacy.html), Support URL: cùng trang hoặc email.
 - App Privacy: chọn "Data Not Collected".
 - Export compliance: không dùng mã hóa riêng (đã khai trong project).
-- Review notes: "Camera and photo library are used locally. Vibe PLUS is an optional subscription/lifetime purchase; sandbox account not required to review the free features."
+- Review notes: "Camera and photo library are used locally. Paid app, one-time price, no in-app purchase; no account needed."
