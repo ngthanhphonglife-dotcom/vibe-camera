@@ -536,7 +536,9 @@ enum Souvenir {
         text("POST CARD", font: serif(cw * 0.026, .bold), color: ink.withAlphaComponent(0.55),
              center: CGPoint(x: rx + rw * 0.3, y: r.minY + m * 1.3), kern: 3, maxWidth: rw * 0.6)
         // lời nhắn + dòng kẻ
-        text(caption, font: hand(cw * 0.05), color: ink, center: CGPoint(x: rx + rw / 2, y: r.minY + ch * 0.52), maxWidth: rw)
+        var fs = cw * 0.05
+        while fs > cw * 0.026, (caption as NSString).size(withAttributes: [.font: hand(fs)]).width > rw { fs -= 1 }
+        text(caption, font: hand(fs), color: ink, center: CGPoint(x: rx + rw / 2, y: r.minY + ch * 0.52), maxWidth: rw)
         for k in 0..<3 {
             let yy = r.minY + ch * 0.66 + CGFloat(k) * ch * 0.085
             sketchStroke([CGPoint(x: rx, y: yy), CGPoint(x: rx + rw, y: yy)], closed: false, color: ink.withAlphaComponent(0.55), width: 3, amp: 1.4, rng: &rng)
