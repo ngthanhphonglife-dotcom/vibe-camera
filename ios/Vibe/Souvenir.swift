@@ -823,20 +823,6 @@ struct SouvenirTuneView: View {
                     row(L("Cỡ chữ", "Text size") + "  \(Int(opts.capScale * 100))%") {
                         Slider(value: $opts.capScale, in: 0.6...1.5, step: 0.05).tint(Color.gold)
                     }
-                    row(L("Thu phóng ảnh", "Photo zoom") + "  \(String(format: "%.1f", opts.zoom))×") {
-                        Slider(value: $opts.zoom, in: 1...3, step: 0.1).tint(Color.gold)
-                    }
-                    if hasPhotoPan {
-                        row(L("Dịch ảnh ngang", "Move photo sideways")) {
-                            Slider(value: $opts.panX, in: -1...1).tint(Color.gold)
-                        }
-                        row(L("Dịch ảnh dọc", "Move photo up/down")) {
-                            Slider(value: $opts.panY, in: -1...1).tint(Color.gold)
-                        }
-                    }
-                    row(L("Độ nghiêng tấm chính", "Tilt")) {
-                        Picker("", selection: $opts.tilt) { ForEach(tilts, id: \.0) { Text($0.1).tag($0.0) } }.pickerStyle(.segmented)
-                    }
                     row(L("Màu nhấn", "Accent color")) {
                         HStack(spacing: 14) {
                             ForEach(Souvenir.accents.indices, id: \.self) { i in
@@ -846,24 +832,42 @@ struct SouvenirTuneView: View {
                             }
                         }
                     }
-                    row(L("Dòng phụ (địa điểm, lời chú)", "Extra line (place, note)")) {
-                        TextField(L("VD: Ngã Bảy, Hậu Giang", "e.g. Paris, France"), text: $opts.place)
-                            .padding(.horizontal, 12).frame(height: 40)
-                            .background(Color.white, in: RoundedRectangle(cornerRadius: 10))
-                    }
-                    Toggle(L("Sao & lấp lánh", "Stars & sparkles"), isOn: $opts.decor).tint(Color.gold)
-                    Toggle(L("Ảnh đen trắng", "Black & white photo"), isOn: $opts.mono).tint(Color.gold)
                     Toggle(L("Hiện ngày", "Show date"), isOn: $opts.showDate).tint(Color.gold)
-                    if opts.showDate {
-                        row(L("Kiểu ngày", "Date format")) {
-                            Picker("", selection: $opts.dateFmt) {
-                                Text("14.12.2026").tag(0); Text("14/12/2026").tag(1); Text("14 Dec 2026").tag(2); Text("2026").tag(3)
-                            }.pickerStyle(.segmented)
+                    DisclosureGroup(L("Nâng cao", "Advanced")) {
+                        VStack(alignment: .leading, spacing: 16) {
+                            row(L("Dòng phụ (địa điểm, lời chú)", "Extra line (place, note)")) {
+                                TextField(L("VD: Ngã Bảy, Hậu Giang", "e.g. Paris, France"), text: $opts.place)
+                                    .padding(.horizontal, 12).frame(height: 40)
+                                    .background(Color.white, in: RoundedRectangle(cornerRadius: 10))
+                            }
+                            row(L("Thu phóng ảnh", "Photo zoom") + "  \(String(format: "%.1f", opts.zoom))×") {
+                                Slider(value: $opts.zoom, in: 1...3, step: 0.1).tint(Color.gold)
+                            }
+                            row(L("Dịch ảnh ngang", "Move photo sideways")) {
+                                Slider(value: $opts.panX, in: -1...1).tint(Color.gold)
+                            }
+                            row(L("Dịch ảnh dọc", "Move photo up/down")) {
+                                Slider(value: $opts.panY, in: -1...1).tint(Color.gold)
+                            }
+                            row(L("Độ nghiêng tấm chính", "Tilt")) {
+                                Picker("", selection: $opts.tilt) { ForEach(tilts, id: \.0) { Text($0.1).tag($0.0) } }.pickerStyle(.segmented)
+                            }
+                            Toggle(L("Sao & lấp lánh", "Stars & sparkles"), isOn: $opts.decor).tint(Color.gold)
+                            Toggle(L("Ảnh đen trắng", "Black & white photo"), isOn: $opts.mono).tint(Color.gold)
+                            if opts.showDate {
+                                row(L("Kiểu ngày", "Date format")) {
+                                    Picker("", selection: $opts.dateFmt) {
+                                        Text("14.12.2026").tag(0); Text("14/12/2026").tag(1); Text("14 Dec 2026").tag(2); Text("2026").tag(3)
+                                    }.pickerStyle(.segmented)
+                                }
+                                TextField(L("Ngày tự nhập (để trống = hôm nay)", "Custom date (empty = today)"), text: $opts.dateText)
+                                    .padding(.horizontal, 12).frame(height: 40)
+                                    .background(Color.white, in: RoundedRectangle(cornerRadius: 10))
+                            }
                         }
-                        TextField(L("Ngày tự nhập (để trống = hôm nay)", "Custom date (empty = today)"), text: $opts.dateText)
-                            .padding(.horizontal, 12).frame(height: 40)
-                            .background(Color.white, in: RoundedRectangle(cornerRadius: 10))
+                        .padding(.top, 12)
                     }
+                    .tint(Color.ink).font(.system(size: 15, weight: .semibold))
                     Button(role: .destructive) {
                         let k = opts.kind, f = opts.format, b = opts.bg, d = opts.drawn, c = opts.caption, w = opts.watermark, sd = opts.seed
                         opts = SouvenirOptions(kind: k, format: f, bg: b, drawn: d, caption: c, watermark: w, seed: sd)
