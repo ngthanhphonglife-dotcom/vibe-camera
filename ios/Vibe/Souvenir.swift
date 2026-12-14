@@ -52,12 +52,16 @@ struct SouvenirOptions: Equatable {
     var showDate = true
     var dateText = ""
     var mono = false
+    var accent = 0          // màu nhấn: 0 vàng, 1 đỏ, 2 xanh dương, 3 xanh lá, 4 hồng
+    var decor = true        // sao, lấp lánh
+    var place = ""          // dòng phụ (địa điểm...)
+    var dateFmt = 0
     var tilt = 0            // 0 theo mẫu, -1 nghiêng trái, 1 nghiêng phải, 2 thẳng
 }
 
 final class SouvenirStyle {
     var font = 0, capScale: CGFloat = 1, zoom: CGFloat = 1, panX: CGFloat = 0, panY: CGFloat = 0
-    var showDate = true, dateText = "", tilt = 0
+    var showDate = true, dateText = "", tilt = 0, accent = 0, decor = true, dateFmt = 0
 }
 
 private struct RNG {
@@ -78,8 +82,15 @@ enum Souvenir {
         UIColor(white: 0.08, alpha: 1),                          // đen
     ]
     static let ink = UIColor(red: 0.10, green: 0.10, blue: 0.11, alpha: 1)
-    static let gold = UIColor(red: 0.74, green: 0.56, blue: 0.10, alpha: 1)
-    static let goldLight = UIColor(red: 0.96, green: 0.85, blue: 0.50, alpha: 1)
+    static let accents: [(UIColor, UIColor)] = [
+        (UIColor(red: 0.74, green: 0.56, blue: 0.10, alpha: 1), UIColor(red: 0.96, green: 0.85, blue: 0.50, alpha: 1)),  // vàng
+        (UIColor(red: 0.78, green: 0.16, blue: 0.20, alpha: 1), UIColor(red: 0.98, green: 0.72, blue: 0.70, alpha: 1)),  // đỏ
+        (UIColor(red: 0.16, green: 0.38, blue: 0.70, alpha: 1), UIColor(red: 0.70, green: 0.82, blue: 0.96, alpha: 1)),  // xanh dương
+        (UIColor(red: 0.18, green: 0.50, blue: 0.34, alpha: 1), UIColor(red: 0.72, green: 0.90, blue: 0.78, alpha: 1)),  // xanh lá
+        (UIColor(red: 0.85, green: 0.35, blue: 0.55, alpha: 1), UIColor(red: 0.98, green: 0.76, blue: 0.84, alpha: 1)),  // hồng
+    ]
+    static var gold: UIColor { accents[max(0, min(accents.count - 1, style.accent))].0 }
+    static var goldLight: UIColor { accents[max(0, min(accents.count - 1, style.accent))].1 }
 
     static func defaultCaption() -> String { L("Một ngày đáng nhớ", "A day to remember") }
     /// Kiểu đang dùng cho lần vẽ hiện tại (theo từng luồng, vì vẽ chạy nền).
@@ -91,7 +102,9 @@ enum Souvenir {
         if !st.showDate { return "" }
         let t = st.dateText.trimmingCharacters(in: .whitespaces)
         if !t.isEmpty { return t }
-        let f = DateFormatter(); f.dateFormat = "dd.MM.yyyy"; return f.string(from: Date())
+        let f = DateFormatter()
+        f.dateFormat = ["dd.MM.yyyy", "dd/MM/yyyy", "d MMM yyyy", "yyyy"][max(0, min(3, st.dateFmt))]
+        return f.string(from: Date())
     }
     /// Góc nghiêng của tấm chính: theo mẫu, thẳng, hoặc nghiêng trái/phải.
     private static func tiltAngle(_ def: CGFloat) -> CGFloat {
@@ -132,7 +145,7 @@ enum Souvenir {
     static func render(photo srcPhoto: UIImage, opts o: SouvenirOptions, scale: CGFloat = 1) -> UIImage {
         let st = SouvenirStyle()
         st.font = o.font; st.capScale = CGFloat(o.capScale); st.zoom = CGFloat(o.zoom)
-        st.panX = CGFloat(o.panX); st.panY = CGFloat(o.panY); st.showDate = o.showDate; st.dateText = o.dateText; st.tilt = o.tilt
+        st.panX = CGFloat(o.panX); st.panY = CGFloat(o.panY); st.showDate = o.showDate; st.dateText = o.dateText; st.tilt = o.tilt; st.accent = o.accent; st.decor = o.decor; st.dateFmt = o.dateFmt
         Thread.current.threadDictionary["svStyle"] = st
         defer { Thread.current.threadDictionary.removeObject(forKey: "svStyle") }
         let photo = o.mono ? gray(srcPhoto) : srcPhoto
@@ -160,6 +173,11 @@ enum Souvenir {
             case .polaroid: polaroid(c, photo, center: center, W: W, dark: dark, caption: caption, rng: &rng)
             case .tet: tetCard(c, photo, center: center, W: W, caption: caption, rng: &rng)
             case .postcard: postcard(c, photo, center: center, W: W, dark: dark, caption: caption, rng: &rng)
+            }
+            let place = o.place.trimmingCharacters(in: .whitespaces)
+            if !place.isEmpty {
+                text(place, font: capFont(38, 1), color: (dark ? UIColor.white : ink).withAlphaComponent(0.75),
+                     center: CGPoint(x: W / 2, y: H - 118), maxWidth: W * 0.84)
             }
             if o.watermark {
                 text("VIBE CAMERA", font: .monospacedSystemFont(ofSize: 22, weight: .semibold),
@@ -251,6 +269,7 @@ enum Souvenir {
     }
 
     private static func sparkle(_ c: CGPoint, _ r: CGFloat, color: UIColor, rng: inout RNG) {
+        if !style.decor { return }
         for i in 0..<8 {
             let a = CGFloat(i) * .pi / 4
             let len = i % 2 == 0 ? r : r * 0.55
@@ -818,9 +837,29 @@ struct SouvenirTuneView: View {
                     row(L("Độ nghiêng tấm chính", "Tilt")) {
                         Picker("", selection: $opts.tilt) { ForEach(tilts, id: \.0) { Text($0.1).tag($0.0) } }.pickerStyle(.segmented)
                     }
+                    row(L("Màu nhấn", "Accent color")) {
+                        HStack(spacing: 14) {
+                            ForEach(Souvenir.accents.indices, id: \.self) { i in
+                                Circle().fill(Color(uiColor: Souvenir.accents[i].0)).frame(width: 30, height: 30)
+                                    .overlay(Circle().stroke(opts.accent == i ? Color.ink : Color.clear, lineWidth: 3).padding(-4))
+                                    .onTapGesture { opts.accent = i; Haptics.tap(.light) }
+                            }
+                        }
+                    }
+                    row(L("Dòng phụ (địa điểm, lời chú)", "Extra line (place, note)")) {
+                        TextField(L("VD: Ngã Bảy, Hậu Giang", "e.g. Paris, France"), text: $opts.place)
+                            .padding(.horizontal, 12).frame(height: 40)
+                            .background(Color.white, in: RoundedRectangle(cornerRadius: 10))
+                    }
+                    Toggle(L("Sao & lấp lánh", "Stars & sparkles"), isOn: $opts.decor).tint(Color.gold)
                     Toggle(L("Ảnh đen trắng", "Black & white photo"), isOn: $opts.mono).tint(Color.gold)
                     Toggle(L("Hiện ngày", "Show date"), isOn: $opts.showDate).tint(Color.gold)
                     if opts.showDate {
+                        row(L("Kiểu ngày", "Date format")) {
+                            Picker("", selection: $opts.dateFmt) {
+                                Text("14.12.2026").tag(0); Text("14/12/2026").tag(1); Text("14 Dec 2026").tag(2); Text("2026").tag(3)
+                            }.pickerStyle(.segmented)
+                        }
                         TextField(L("Ngày tự nhập (để trống = hôm nay)", "Custom date (empty = today)"), text: $opts.dateText)
                             .padding(.horizontal, 12).frame(height: 40)
                             .background(Color.white, in: RoundedRectangle(cornerRadius: 10))
