@@ -43,6 +43,21 @@ struct SouvenirOptions: Equatable {
     var caption = ""
     var watermark = true
     var seed: UInt64 = 7
+    // Tùy chỉnh
+    var font = 0            // 0 mặc định theo mẫu, 1 vẽ tay, 2 serif, 3 mono, 4 sans
+    var capScale: Double = 1
+    var zoom: Double = 1
+    var panX: Double = 0
+    var panY: Double = 0
+    var showDate = true
+    var dateText = ""
+    var mono = false
+    var tilt = 0            // 0 theo mẫu, -1 nghiêng trái, 1 nghiêng phải, 2 thẳng
+}
+
+final class SouvenirStyle {
+    var font = 0, capScale: CGFloat = 1, zoom: CGFloat = 1, panX: CGFloat = 0, panY: CGFloat = 0
+    var showDate = true, dateText = "", tilt = 0
 }
 
 private struct RNG {
@@ -67,8 +82,26 @@ enum Souvenir {
     static let goldLight = UIColor(red: 0.96, green: 0.85, blue: 0.50, alpha: 1)
 
     static func defaultCaption() -> String { L("Một ngày đáng nhớ", "A day to remember") }
+    /// Kiểu đang dùng cho lần vẽ hiện tại (theo từng luồng, vì vẽ chạy nền).
+    static var style: SouvenirStyle {
+        (Thread.current.threadDictionary["svStyle"] as? SouvenirStyle) ?? SouvenirStyle()
+    }
     static func dateString() -> String {
+        let st = style
+        if !st.showDate { return "" }
+        let t = st.dateText.trimmingCharacters(in: .whitespaces)
+        if !t.isEmpty { return t }
         let f = DateFormatter(); f.dateFormat = "dd.MM.yyyy"; return f.string(from: Date())
+    }
+    /// Góc nghiêng của tấm chính: theo mẫu, thẳng, hoặc nghiêng trái/phải.
+    private static func tiltAngle(_ def: CGFloat) -> CGFloat {
+        switch style.tilt { case 2: return 0; case -1: return -0.08; case 1: return 0.08; default: return def }
+    }
+    private static func gray(_ img: UIImage) -> UIImage {
+        guard let cg = img.cgImage else { return img }
+        let ci = CIImage(cgImage: cg).applyingFilter("CIPhotoEffectNoir")
+        guard let o = ctx.createCGImage(ci, from: ci.extent) else { return img }
+        return UIImage(cgImage: o)
     }
 
     // MARK: Ảnh nét vẽ tay
@@ -96,7 +129,13 @@ enum Souvenir {
 
     // MARK: Vẽ
 
-    static func render(photo: UIImage, opts o: SouvenirOptions, scale: CGFloat = 1) -> UIImage {
+    static func render(photo srcPhoto: UIImage, opts o: SouvenirOptions, scale: CGFloat = 1) -> UIImage {
+        let st = SouvenirStyle()
+        st.font = o.font; st.capScale = CGFloat(o.capScale); st.zoom = CGFloat(o.zoom)
+        st.panX = CGFloat(o.panX); st.panY = CGFloat(o.panY); st.showDate = o.showDate; st.dateText = o.dateText; st.tilt = o.tilt
+        Thread.current.threadDictionary["svStyle"] = st
+        defer { Thread.current.threadDictionary.removeObject(forKey: "svStyle") }
+        let photo = o.mono ? gray(srcPhoto) : srcPhoto
         let size = o.format.size
         let fmt = UIGraphicsImageRendererFormat()
         fmt.scale = 1
@@ -227,6 +266,17 @@ enum Souvenir {
         let f = UIFont.systemFont(ofSize: s, weight: w)
         return f.fontDescriptor.withDesign(.serif).map { UIFont(descriptor: $0, size: s) } ?? f
     }
+    /// Phông chữ cho lời nhắn: theo lựa chọn của người dùng, mặc định theo mẫu.
+    private static func capFont(_ s: CGFloat, _ def: Int) -> UIFont {
+        let st = style
+        let k = s * st.capScale
+        switch st.font == 0 ? def : st.font {
+        case 2: return serif(k)
+        case 3: return .monospacedSystemFont(ofSize: k, weight: .bold)
+        case 4: return .systemFont(ofSize: k, weight: .heavy)
+        default: return hand(k)
+        }
+    }
     private static func hand(_ s: CGFloat) -> UIFont { UIFont(name: "Noteworthy-Bold", size: s) ?? serif(s) }
 
     @discardableResult
@@ -244,9 +294,12 @@ enum Souvenir {
         c.saveGState()
         (clip ?? UIBezierPath(rect: r)).addClip()
         let s = img.size
-        let k = max(r.width / max(s.width, 1), r.height / max(s.height, 1))
+        let st = style
+        let k = max(r.width / max(s.width, 1), r.height / max(s.height, 1)) * max(1, st.zoom)
         let d = CGSize(width: s.width * k, height: s.height * k)
-        img.draw(in: CGRect(x: r.midX - d.width / 2, y: r.midY - d.height / 2, width: d.width, height: d.height))
+        let ox = st.panX * max(0, (d.width - r.width) / 2)
+        let oy = st.panY * max(0, (d.height - r.height) / 2)
+        img.draw(in: CGRect(x: r.midX - d.width / 2 - ox, y: r.midY - d.height / 2 - oy, width: d.width, height: d.height))
         c.restoreGState()
     }
 
@@ -261,7 +314,7 @@ enum Souvenir {
         let sw = W * 0.66, sh = sw * 1.24
         let r = CGRect(x: center.x - sw / 2, y: center.y - sh / 2, width: sw, height: sh)
         c.saveGState()
-        c.translateBy(x: center.x, y: center.y); c.rotate(by: -0.03); c.translateBy(x: -center.x, y: -center.y)
+        c.translateBy(x: center.x, y: center.y); c.rotate(by: tiltAngle(-0.03)); c.translateBy(x: -center.x, y: -center.y)
         shadow(c, on: true, blur: 24, y: 10)
         UIColor(white: 0.99, alpha: 1).setFill(); c.fill(r)
         shadow(c, on: false)
@@ -278,7 +331,7 @@ enum Souvenir {
         let pr = CGRect(x: r.minX + m, y: r.minY + m, width: sw - 2 * m, height: sh * 0.7)
         fill(photo, in: pr)
         sketchStroke(rectPts(pr.insetBy(dx: -6, dy: -6)), color: ink, width: 3.5, rng: &rng)
-        text(caption.uppercased(), font: serif(sw * 0.07), color: ink,
+        text(caption.uppercased(), font: capFont(sw * 0.07, 2), color: ink,
              center: CGPoint(x: r.midX, y: pr.maxY + (r.maxY - pr.maxY) * 0.42), kern: 2, maxWidth: sw - 2 * m)
         text(String(Souvenir.dateString().suffix(4)) + "  ·  VIBE POST", font: .monospacedSystemFont(ofSize: sw * 0.034, weight: .semibold),
              color: gold, center: CGPoint(x: r.midX, y: pr.maxY + (r.maxY - pr.maxY) * 0.74), kern: 3, maxWidth: sw)
@@ -328,7 +381,7 @@ enum Souvenir {
         let pr = CGRect(x: r.minX + m, y: r.minY + th * 0.09, width: tw - 2 * m, height: th * 0.5)
         fill(photo, in: pr, clip: UIBezierPath(roundedRect: pr, cornerRadius: 10))
         sketchStroke(rectPts(pr.insetBy(dx: -5, dy: -5)), color: ink, width: 3, rng: &rng)
-        text(caption, font: serif(tw * 0.075), color: ink, center: CGPoint(x: r.midX, y: pr.maxY + th * 0.06), maxWidth: tw - 2 * m)
+        text(caption, font: capFont(tw * 0.075, 2), color: ink, center: CGPoint(x: r.midX, y: pr.maxY + th * 0.06), maxWidth: tw - 2 * m)
         let info = [(L("NGÀY", "DATE"), dateString()), (L("SỐ", "NO."), String(format: "%06d", Int(rng.next() * 999_999))), (L("GHẾ", "SEAT"), "A\(Int(rng.range(1, 30)))")]
         for (i, it) in info.enumerated() {
             let cx = r.minX + m + (tw - 2 * m) * (CGFloat(i) + 0.5) / 3
@@ -398,10 +451,10 @@ enum Souvenir {
         let starP = wobble(starPts(CGPoint(x: r.maxX - sw * 0.22, y: r.minY + sh * 0.53), sw * 0.11), closed: true, amp: 1.5, rng: &rng)
         sticker(c, path: starP, photo: nil, fillColor: goldLight, border: 12)
         // 5. nhãn chữ
-        var font = hand(sw * 0.06)
+        var font = capFont(sw * 0.06, 1)
         var tsz = (caption as NSString).size(withAttributes: [.font: font])
         if tsz.width > sw * 0.42 {   // chữ dài thì thu nhỏ cho vừa nhãn
-            font = hand(max(sw * 0.03, sw * 0.06 * sw * 0.42 / tsz.width))
+            font = capFont(max(sw * 0.03, sw * 0.06 * sw * 0.42 / tsz.width), 1)
             tsz = (caption as NSString).size(withAttributes: [.font: font])
         }
         let tw = min(sw * 0.5, tsz.width + sw * 0.08), th = tsz.height + sw * 0.04
@@ -429,13 +482,13 @@ enum Souvenir {
         let ch = m + ph + cw * 0.3
         let r = CGRect(x: center.x - cw / 2, y: center.y - ch / 2, width: cw, height: ch)
         c.saveGState()
-        c.translateBy(x: center.x, y: center.y); c.rotate(by: -0.05); c.translateBy(x: -center.x, y: -center.y)
+        c.translateBy(x: center.x, y: center.y); c.rotate(by: tiltAngle(-0.05)); c.translateBy(x: -center.x, y: -center.y)
         shadow(c, on: true, blur: 30, y: 16)
         UIColor(white: 0.985, alpha: 1).setFill(); c.fill(r)
         shadow(c, on: false)
         let pr = CGRect(x: r.minX + m, y: r.minY + m, width: ph, height: ph)
         fill(photo, in: pr)
-        text(caption, font: hand(cw * 0.075), color: ink, center: CGPoint(x: r.midX, y: pr.maxY + (r.maxY - pr.maxY) * 0.45), maxWidth: cw - 2 * m)
+        text(caption, font: capFont(cw * 0.075, 1), color: ink, center: CGPoint(x: r.midX, y: pr.maxY + (r.maxY - pr.maxY) * 0.45), maxWidth: cw - 2 * m)
         text(dateString(), font: hand(cw * 0.04), color: ink.withAlphaComponent(0.55),
              center: CGPoint(x: r.maxX - cw * 0.18, y: r.maxY - cw * 0.05), maxWidth: cw * 0.34)
         c.restoreGState()
@@ -481,7 +534,7 @@ enum Souvenir {
         let red = UIColor(red: 0.78, green: 0.09, blue: 0.12, alpha: 1)
         let cream = UIColor(red: 1, green: 0.93, blue: 0.72, alpha: 1)
         c.saveGState()
-        c.translateBy(x: center.x, y: center.y); c.rotate(by: -0.02); c.translateBy(x: -center.x, y: -center.y)
+        c.translateBy(x: center.x, y: center.y); c.rotate(by: tiltAngle(-0.02)); c.translateBy(x: -center.x, y: -center.y)
         shadow(c, on: true, blur: 28, y: 14)
         red.setFill(); UIBezierPath(roundedRect: r, cornerRadius: 22).fill()
         shadow(c, on: false)
@@ -498,7 +551,7 @@ enum Souvenir {
             blossom(c, at: CGPoint(x: x, y: y), r: cw * 0.06 * k, petal: petal, line: gold, rng: &rng)
         }
         blossom(c, at: CGPoint(x: pr.maxX + cw * 0.0, y: pr.midY - cw * 0.2), r: cw * 0.035, petal: petal, line: gold, rng: &rng)
-        text(caption, font: hand(cw * 0.075), color: cream, center: CGPoint(x: r.midX, y: pr.maxY + (r.maxY - pr.maxY) * 0.42), maxWidth: cw * 0.8)
+        text(caption, font: capFont(cw * 0.075, 1), color: cream, center: CGPoint(x: r.midX, y: pr.maxY + (r.maxY - pr.maxY) * 0.42), maxWidth: cw * 0.8)
         text(dateString(), font: hand(cw * 0.036), color: goldLight.withAlphaComponent(0.85),
              center: CGPoint(x: r.midX, y: r.maxY - cw * 0.065), maxWidth: cw * 0.5)
         c.restoreGState()
@@ -510,7 +563,7 @@ enum Souvenir {
         let cw = W * 0.84, ch = cw * 0.72
         let r = CGRect(x: center.x - cw / 2, y: center.y - ch / 2, width: cw, height: ch)
         c.saveGState()
-        c.translateBy(x: center.x, y: center.y); c.rotate(by: 0.03); c.translateBy(x: -center.x, y: -center.y)
+        c.translateBy(x: center.x, y: center.y); c.rotate(by: tiltAngle(0.03)); c.translateBy(x: -center.x, y: -center.y)
         shadow(c, on: true, blur: 26, y: 12)
         UIColor(white: 0.985, alpha: 1).setFill(); c.fill(r)
         shadow(c, on: false)
@@ -537,8 +590,8 @@ enum Souvenir {
              center: CGPoint(x: rx + rw * 0.3, y: r.minY + m * 1.3), kern: 3, maxWidth: rw * 0.6)
         // lời nhắn + dòng kẻ
         var fs = cw * 0.05
-        while fs > cw * 0.026, (caption as NSString).size(withAttributes: [.font: hand(fs)]).width > rw { fs -= 1 }
-        text(caption, font: hand(fs), color: ink, center: CGPoint(x: rx + rw / 2, y: r.minY + ch * 0.52), maxWidth: rw)
+        while fs > cw * 0.026, (caption as NSString).size(withAttributes: [.font: capFont(fs, 1)]).width > rw { fs -= 1 }
+        text(caption, font: capFont(fs, 1), color: ink, center: CGPoint(x: rx + rw / 2, y: r.minY + ch * 0.52), maxWidth: rw)
         for k in 0..<3 {
             let yy = r.minY + ch * 0.66 + CGFloat(k) * ch * 0.085
             sketchStroke([CGPoint(x: rx, y: yy), CGPoint(x: rx + rw, y: yy)], closed: false, color: ink.withAlphaComponent(0.55), width: 3, amp: 1.4, rng: &rng)
@@ -564,6 +617,7 @@ struct SouvenirView: View {
     @State private var preview: UIImage?
     @State private var exported: ExportItem?
     @State private var working = false
+    @State private var tune = false
     @State private var token = 0
     @FocusState private var typing: Bool
 
@@ -640,6 +694,13 @@ struct SouvenirView: View {
                         Text("Logo").font(.system(size: 12, weight: .semibold, design: .monospaced))
                     }
                     .toggleStyle(.button).tint(Color.gold)
+                    Button { typing = false; tune = true } label: {
+                        Image(systemName: "slider.horizontal.3").font(.system(size: 16, weight: .bold))
+                            .frame(width: 40, height: 40)
+                            .background(Color.ink, in: RoundedRectangle(cornerRadius: 10))
+                            .foregroundStyle(Color.goldLight)
+                    }
+                    .accessibilityLabel(L("Tùy chỉnh", "Customize"))
                 }
                 .padding(.horizontal, 16)
                 Button(action: share) {
@@ -659,6 +720,11 @@ struct SouvenirView: View {
         }
         .preferredColorScheme(.light)
         .sheet(item: $exported) { ExportSheet(item: $0, allowSouvenir: false) }
+        .sheet(isPresented: $tune) {
+            SouvenirTuneView(opts: $opts, hasPhotoPan: true)
+                .presentationDetents([.medium, .large])
+                .presentationBackgroundInteraction(.enabled(upThrough: .medium))
+        }
         .onAppear { prepareSketch(); refresh() }
         .onChange(of: opts) { _, _ in refresh() }
     }
@@ -704,5 +770,76 @@ struct SouvenirView: View {
                 exported = ExportItem(image: img)
             }
         }
+    }
+}
+
+
+/// Bảng tùy chỉnh đồ lưu niệm: chữ, ảnh, ngày, màu.
+struct SouvenirTuneView: View {
+    @Binding var opts: SouvenirOptions
+    let hasPhotoPan: Bool
+    @Environment(\.dismiss) private var dismiss
+
+    private var fonts: [(Int, String)] {
+        [(0, L("Theo mẫu", "Default")), (1, L("Vẽ tay", "Hand")), (2, L("Serif", "Serif")), (3, L("Máy chữ", "Mono")), (4, L("Đậm", "Bold"))]
+    }
+    private var tilts: [(Int, String)] {
+        [(0, L("Theo mẫu", "Default")), (-1, L("Trái", "Left")), (2, L("Thẳng", "Flat")), (1, L("Phải", "Right"))]
+    }
+
+    private func row<C: View>(_ title: String, @ViewBuilder _ content: () -> C) -> some View {
+        VStack(alignment: .leading, spacing: 6) {
+            Text(title).font(.system(size: 13, weight: .semibold)).foregroundStyle(.secondary)
+            content()
+        }
+    }
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 16) {
+                    row(L("Phông chữ lời nhắn", "Caption font")) {
+                        Picker("", selection: $opts.font) { ForEach(fonts, id: \.0) { Text($0.1).tag($0.0) } }.pickerStyle(.segmented)
+                    }
+                    row(L("Cỡ chữ", "Text size") + "  \(Int(opts.capScale * 100))%") {
+                        Slider(value: $opts.capScale, in: 0.6...1.5, step: 0.05).tint(Color.gold)
+                    }
+                    row(L("Thu phóng ảnh", "Photo zoom") + "  \(String(format: "%.1f", opts.zoom))×") {
+                        Slider(value: $opts.zoom, in: 1...3, step: 0.1).tint(Color.gold)
+                    }
+                    if hasPhotoPan {
+                        row(L("Dịch ảnh ngang", "Move photo sideways")) {
+                            Slider(value: $opts.panX, in: -1...1).tint(Color.gold)
+                        }
+                        row(L("Dịch ảnh dọc", "Move photo up/down")) {
+                            Slider(value: $opts.panY, in: -1...1).tint(Color.gold)
+                        }
+                    }
+                    row(L("Độ nghiêng tấm chính", "Tilt")) {
+                        Picker("", selection: $opts.tilt) { ForEach(tilts, id: \.0) { Text($0.1).tag($0.0) } }.pickerStyle(.segmented)
+                    }
+                    Toggle(L("Ảnh đen trắng", "Black & white photo"), isOn: $opts.mono).tint(Color.gold)
+                    Toggle(L("Hiện ngày", "Show date"), isOn: $opts.showDate).tint(Color.gold)
+                    if opts.showDate {
+                        TextField(L("Ngày tự nhập (để trống = hôm nay)", "Custom date (empty = today)"), text: $opts.dateText)
+                            .padding(.horizontal, 12).frame(height: 40)
+                            .background(Color.white, in: RoundedRectangle(cornerRadius: 10))
+                    }
+                    Button(role: .destructive) {
+                        let k = opts.kind, f = opts.format, b = opts.bg, d = opts.drawn, c = opts.caption, w = opts.watermark, sd = opts.seed
+                        opts = SouvenirOptions(kind: k, format: f, bg: b, drawn: d, caption: c, watermark: w, seed: sd)
+                    } label: {
+                        Text(L("Đặt lại tùy chỉnh", "Reset customization")).frame(maxWidth: .infinity)
+                    }
+                    .buttonStyle(.bordered)
+                }
+                .padding(18)
+            }
+            .background(Color.paper)
+            .navigationTitle(L("Tùy chỉnh", "Customize"))
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .confirmationAction) { Button(L("Xong", "Done")) { dismiss() } } }
+        }
+        .preferredColorScheme(.light)
     }
 }
